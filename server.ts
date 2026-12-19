@@ -443,6 +443,7 @@ const TRENDING_CATEGORY_QUERIES: Record<string, string> = {
   lofi: 'lofi hip hop chill beats mix',
   indie: 'indie alternative music hits official audio',
   rnb: 'smooth r&b soul music hits official audio',
+  southindian: 'latest south indian tamil telugu malayalam kannada hit songs official audio',
 };
 
 app.get('/api/youtube/trending', async (req: Request, res: Response) => {

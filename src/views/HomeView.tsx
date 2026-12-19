@@ -19,9 +19,29 @@ const TRENDING_TABS = [
   { id: 'hiphop', label: 'Hip-Hop' },
   { id: 'electronic', label: 'Electronic' },
   { id: 'lofi', label: 'Lo-Fi' },
+  { id: 'southindian', label: 'South Indian' },
+];
+
+const SOUTH_INDIAN_TRACKS_QUERY = 'south indian tamil telugu malayalam kannada hit songs official audio';
+const SOUTH_INDIAN_PLAYLISTS_QUERY = 'south indian tamil telugu hits playlist';
+
+const SOUTH_INDIAN_CHIPS = [
+  { label: 'Tamil Hits', query: 'tamil hit songs official audio' },
+  { label: 'Telugu Hits', query: 'telugu hit songs official audio' },
+  { label: 'Malayalam Hits', query: 'malayalam hit songs official audio' },
+  { label: 'Kannada Hits', query: 'kannada hit songs official audio' },
 ];
 
 const SUGGESTED_MIXES = [
+  {
+    id: 'mix-south',
+    title: 'South Indian',
+    subtitle: 'Tamil, Telugu & more',
+    query: SOUTH_INDIAN_TRACKS_QUERY,
+    gradient: 'from-[#D97706] via-[#7C2D12] to-[#1C0F0A]',
+    accentText: 'SOUTH',
+    cover: '',
+  },
   {
     id: 'mix-rnb',
     title: 'R&B Mix',
@@ -100,6 +120,11 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
   const [ytPlaylists, setYtPlaylists] = useState<YouTubePlaylistSummary[]>([]);
   const [playlistsLoading, setPlaylistsLoading] = useState(true);
 
+  // South Indian song and playlist recommendations
+  const [southIndianTracks, setSouthIndianTracks] = useState<Track[]>([]);
+  const [southIndianPlaylists, setSouthIndianPlaylists] = useState<YouTubePlaylistSummary[]>([]);
+  const [southIndianLoading, setSouthIndianLoading] = useState(true);
+
   // Automatic personalized suggestions based on active/recent/liked track
   const seedTrack = currentTrack || history[0] || likedTracks[0] || CURATED_TRACKS[3];
   const [autoSuggestions, setAutoSuggestions] = useState<Track[]>([]);
@@ -144,6 +169,32 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
       .finally(() => {
         setPlaylistsLoading(false);
       });
+    return () => ctrl.abort();
+  }, []);
+
+  // Fetch South Indian songs and playlists
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setSouthIndianLoading(true);
+    const trackParams = new URLSearchParams({ q: SOUTH_INDIAN_TRACKS_QUERY, limit: '6' });
+    const playlistParams = new URLSearchParams({ q: SOUTH_INDIAN_PLAYLISTS_QUERY, limit: '4' });
+
+    Promise.all([
+      fetch(`/api/youtube/search?${trackParams.toString()}`, { signal: ctrl.signal }).then((r) => r.json()),
+      fetch(`/api/youtube/playlists?${playlistParams.toString()}`, { signal: ctrl.signal }).then((r) => r.json()),
+    ])
+      .then(([trackData, playlistData]: [ { tracks?: Track[] }, { playlists?: YouTubePlaylistSummary[] } ]) => {
+        setSouthIndianTracks(trackData.tracks || []);
+        setSouthIndianPlaylists(playlistData.playlists || []);
+      })
+      .catch(() => {
+        setSouthIndianTracks([]);
+        setSouthIndianPlaylists([]);
+      })
+      .finally(() => {
+        setSouthIndianLoading(false);
+      });
+
     return () => ctrl.abort();
   }, []);
 
@@ -605,6 +656,116 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
                 <p className="text-[11px] text-[#8E929B] truncate mt-0.5">{mix.subtitle}</p>
               </button>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ROW 2.5: South Indian Picks */}
+      <section className="cv-auto space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg sm:text-xl font-semibold text-white">South Indian Picks</h2>
+            <p className="text-xs text-[#8E929B] mt-0.5">
+              Fresh Tamil, Telugu, Malayalam and Kannada songs plus playlist recommendations.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {SOUTH_INDIAN_CHIPS.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                onClick={() => onQuickSearch(chip.label, chip.query, 'tracks')}
+                className="px-3 py-1.5 rounded-lg text-[11px] font-medium bg-[#121418] text-[#9CA3AF] border border-white/[0.07] hover:text-white hover:border-white/15 transition-all cursor-pointer"
+              >
+                {chip.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => onQuickSearch('South Indian Playlists', SOUTH_INDIAN_PLAYLISTS_QUERY, 'playlists')}
+              className="text-xs font-medium text-[#1ED760] hover:text-[#3BE477] transition-colors cursor-pointer"
+            >
+              Browse playlists →
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-7 surface-card rounded-2xl overflow-hidden divide-y divide-white/[0.05]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E929B]">Songs</p>
+              {southIndianTracks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => playTrack(southIndianTracks[0], southIndianTracks, 0)}
+                  className="text-xs font-medium text-[#1ED760] hover:text-[#3BE477] transition-colors cursor-pointer"
+                >
+                  Play all
+                </button>
+              )}
+            </div>
+
+            {southIndianLoading ? (
+              Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="flex items-center gap-3 px-4 py-2.5">
+                  <div className="w-11 h-11 rounded-xl skeleton-shimmer shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3.5 w-2/3 rounded skeleton-shimmer" />
+                    <div className="h-2.5 w-1/3 rounded skeleton-shimmer" />
+                  </div>
+                </div>
+              ))
+            ) : southIndianTracks.length > 0 ? (
+              southIndianTracks.map((track, idx) => (
+                <TrackRow key={`south-${track.id}`} track={track} index={idx} contextQueue={southIndianTracks} />
+              ))
+            ) : (
+              <p className="px-4 py-6 text-sm text-[#9CA3AF]">
+                Songs are temporarily unavailable. Use the language chips above to search directly.
+              </p>
+            )}
+          </div>
+
+          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {southIndianLoading ? (
+              Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="surface-card rounded-2xl p-3">
+                  <div className="aspect-video w-full rounded-xl skeleton-shimmer mb-3" />
+                  <div className="h-3.5 w-3/4 rounded skeleton-shimmer" />
+                  <div className="h-2.5 w-1/2 rounded skeleton-shimmer mt-2" />
+                </div>
+              ))
+            ) : southIndianPlaylists.length > 0 ? (
+              southIndianPlaylists.map((pl) => (
+                <button
+                  key={pl.playlistId}
+                  type="button"
+                  onClick={() => onOpenPlaylist(`yt:${pl.playlistId}`)}
+                  className="group surface-card-interactive flex flex-col p-3 rounded-2xl text-left cursor-pointer"
+                >
+                  <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-[#181A1F] ring-1 ring-inset ring-white/10 mb-3">
+                    <Artwork
+                      src={pl.thumbnail}
+                      alt={pl.title}
+                      className="w-full h-full group-hover:scale-105 transition-transform duration-500 ease-out"
+                      rounded="rounded-xl"
+                      sizeHint="md"
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/75 to-transparent" />
+                    <span className="absolute left-2 bottom-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 border border-white/10 text-[10px] font-medium text-white/90 font-mono-num">
+                      <Headphones size={10} />
+                      <span>{pl.trackCount}</span>
+                    </span>
+                  </div>
+                  <p className="text-[13px] font-semibold text-white line-clamp-1">{pl.title}</p>
+                  <p className="text-xs text-[#8E929B] mt-0.5 truncate">{pl.author}</p>
+                </button>
+              ))
+            ) : (
+              <div className="surface-card rounded-2xl px-4 py-5 text-sm text-[#9CA3AF] sm:col-span-2">
+                No playlists right now. Use “Browse playlists” to find more.
+              </div>
+            )}
           </div>
         </div>
       </section>
