@@ -1,4 +1,4 @@
-import { Compass, Heart, Home, Library, Link2 } from 'lucide-react';
+import { Compass, Heart, Home, Library, Search } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import type { ViewTab } from '../types/music';
 
@@ -9,7 +9,7 @@ interface MobileNavProps {
 }
 
 export function MobileNav({ activeView, activePlaylistId, onNavigate }: MobileNavProps) {
-  const { setIsAddModalOpen, likedTracks } = usePlayer();
+  const { likedTracks } = usePlayer();
 
   const isHomeActive = activeView === 'home';
   const isSearchActive = activeView === 'search' || activeView === 'artist';
@@ -96,15 +96,15 @@ export function MobileNav({ activeView, activePlaylistId, onNavigate }: MobileNa
             </span>
           </button>
 
-          {/* Slot 2: Center Quick Import YouTube URL action */}
+          {/* Slot 2: Center Search action */}
           <div className="relative z-10 flex items-center justify-center h-full">
             <button
               type="button"
-              onClick={() => setIsAddModalOpen(true)}
-              aria-label="Play or import YouTube URL"
+              onClick={() => onNavigate('search', null)}
+              aria-label="Search"
               className="flex items-center justify-center w-11 h-11 rounded-[15px] bg-[#1ED760] text-[#05120A] shadow-[0_6px_18px_rgba(30,215,96,0.38),inset_0_1px_0_rgba(255,255,255,0.45)] active:scale-90 transition-transform cursor-pointer"
             >
-              <Link2 size={19} strokeWidth={2.3} />
+              <Search size={19} strokeWidth={2.3} />
             </button>
           </div>
 
