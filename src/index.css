@@ -1,0 +1,605 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --color-canvas: #060708;
+  --color-surface: #121315;
+  --color-surface-elevated: #1A1C20;
+  --color-hairline: rgba(255, 255, 255, 0.08);
+  --color-hairline-strong: rgba(255, 255, 255, 0.14);
+  --color-accent: #1ED760;
+  --color-accent-hover: #3BE477;
+  --color-accent-muted: rgba(30, 215, 96, 0.14);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background-color: #050607;
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.022em;
+}
+
+.font-mono-num {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile layered dark surface with top-edge specular bevel (zero blur GPU cost) */
+.surface-card {
+  background: linear-gradient(180deg, rgba(24, 26, 31, 0.80) 0%, rgba(13, 14, 17, 0.90) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px -16px rgba(0, 0, 0, 0.85);
+}
+
+.surface-card-interactive {
+  background: linear-gradient(180deg, rgba(24, 26, 31, 0.78) 0%, rgba(13, 14, 17, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 10px 26px -18px rgba(0, 0, 0, 0.9);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.surface-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 18px 36px -18px rgba(0, 0, 0, 0.95);
+}
+
+.surface-card-interactive:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.lyrics-fade-mask {
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 1) 12%, rgba(0, 0, 0, 1) 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 1) 12%, rgba(0, 0, 0, 1) 88%, transparent 100%);
+}
+
+@keyframes shimmer-sweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.095) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-sweep 1.6s ease-in-out infinite;
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 340px;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom audio scrubber range styling */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: #060708;
+  border: 2px solid #1ED760;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].studio-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: #060708;
+  border: 2px solid #1ED760;
+}
+
+/* Equalizer bar animations (compositor-only scaleY) */
+@keyframes eq-bar-a {
+  0%, 100% { transform: scaleY(0.22); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes eq-bar-b {
+  0%, 100% { transform: scaleY(0.85); }
+  45% { transform: scaleY(0.2); }
+  80% { transform: scaleY(1); }
+}
+
+@keyframes eq-bar-c {
+  0%, 100% { transform: scaleY(0.35); }
+  35% { transform: scaleY(0.95); }
+  70% { transform: scaleY(0.18); }
+}
+
+.eq-bar-1 {
+  transform-origin: bottom;
+  animation: eq-bar-a 0.72s ease-in-out infinite;
+}
+
+.eq-bar-2 {
+  transform-origin: bottom;
+  animation: eq-bar-b 0.58s ease-in-out 0.12s infinite;
+}
+
+.eq-bar-3 {
+  transform-origin: bottom;
+  animation: eq-bar-c 0.84s ease-in-out 0.24s infinite;
+}
+
+.eq-bar-4 {
+  transform-origin: bottom;
+  animation: eq-bar-a 0.64s ease-in-out 0.08s infinite;
+}
+
+/* Sheet slide-up transition */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Floating ambient gradient orbs (noticeable, silky GPU-composited drift) */
+@keyframes ambient-drift-1 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(10vw, 7vh, 0) scale(1.16); }
+  66% { transform: translate3d(-4vw, 11vh, 0) scale(0.92); }
+}
+
+@keyframes ambient-drift-2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  40% { transform: translate3d(-11vw, 8vh, 0) scale(1.18); }
+  75% { transform: translate3d(4vw, -5vh, 0) scale(0.9); }
+}
+
+@keyframes ambient-drift-3 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(12vw, -8vh, 0) scale(1.22); }
+}
+
+.ambient-orb-1 {
+  will-change: transform, opacity;
+  animation: ambient-drift-1 18s ease-in-out infinite;
+}
+
+.ambient-orb-2 {
+  will-change: transform, opacity;
+  animation: ambient-drift-2 22s ease-in-out infinite;
+}
+
+.ambient-orb-3 {
+  will-change: transform, opacity;
+  animation: ambient-drift-3 24s ease-in-out infinite;
+}
+
+/* Faster energetic motion when music is actively playing */
+.ambient-playing .ambient-orb-1 {
+  animation-duration: 9s;
+}
+
+.ambient-playing .ambient-orb-2 {
+  animation-duration: 11s;
+}
+
+.ambient-playing .ambient-orb-3 {
+  animation-duration: 12s;
+}
+
+/* Gentle breathing halo around active play button & artwork */
+@keyframes play-halo {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.28);
+    opacity: 0.12;
+  }
+}
+
+.animate-play-halo {
+  will-change: transform, opacity;
+  animation: play-halo 1.8s ease-in-out infinite;
+}
+
+/* Shimmer sweeping across active playback progress bar */
+@keyframes progress-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+.animate-progress-shimmer {
+  will-change: transform;
+  animation: progress-shimmer 2s linear infinite;
+}
+
+/* Slow vinyl rotation on Now Playing artwork */
+@keyframes vinyl-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-vinyl-spin {
+  will-change: transform;
+  animation: vinyl-spin 18s linear infinite;
+}
+
+/* Audio spectrum waveform bars */
+.spectrum-bar {
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+/* RGB flaming stroke for the currently playing song card */
+@property --rgb-flame-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes rgb-flame-spin {
+  to {
+    --rgb-flame-angle: 360deg;
+  }
+}
+
+@keyframes rgb-flame-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes rgb-flame-flicker {
+  0%, 100% {
+    opacity: 0.62;
+    transform: translate3d(0, -1px, 0) scaleY(1);
+  }
+  20% {
+    opacity: 0.88;
+    transform: translate3d(0, -2.5px, 0) scaleY(1.06);
+  }
+  42% {
+    opacity: 0.54;
+    transform: translate3d(0, -0.5px, 0) scaleY(0.98);
+  }
+  64% {
+    opacity: 0.94;
+    transform: translate3d(0, -3px, 0) scaleY(1.09);
+  }
+  82% {
+    opacity: 0.68;
+    transform: translate3d(0, -1.5px, 0) scaleY(1.02);
+  }
+}
+
+.rgb-flame-card {
+  position: relative;
+  isolation: isolate;
+  padding: 2px;
+  border-radius: 20px;
+  background: conic-gradient(
+    from var(--rgb-flame-angle),
+    #ff1e56 0deg,
+    #ff6a00 42deg,
+    #ffd600 84deg,
+    #1ed760 132deg,
+    #00e5ff 184deg,
+    #6366f1 232deg,
+    #e11d9d 286deg,
+    #ff4500 326deg,
+    #ff1e56 360deg
+  );
+  animation: rgb-flame-spin 2.8s linear infinite;
+}
+
+/* Soft outer RGB flame aura (static blur; animates only opacity/transform/angle) */
+.rgb-flame-card::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 22px;
+  background:
+    conic-gradient(
+      from var(--rgb-flame-angle),
+      #ff1e56 0deg,
+      #ff6a00 42deg,
+      #ffd600 84deg,
+      #1ed760 132deg,
+      #00e5ff 184deg,
+      #6366f1 232deg,
+      #e11d9d 286deg,
+      #ff4500 326deg,
+      #ff1e56 360deg
+    );
+  filter: blur(11px);
+  opacity: 0.72;
+  pointer-events: none;
+  animation:
+    rgb-flame-spin 2.8s linear infinite,
+    rgb-flame-flicker 1.35s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+/* Subtle licking upper flame heat corona */
+.rgb-flame-card::after {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: -7px;
+  height: 12px;
+  z-index: -1;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    #ff1e56,
+    #ff6a00,
+    #ffd600,
+    #1ed760,
+    #00e5ff,
+    #a855f7,
+    #ff1e56
+  );
+  background-size: 260% 100%;
+  filter: blur(9px);
+  opacity: 0.6;
+  pointer-events: none;
+  animation:
+    rgb-flame-flow 2.2s linear infinite,
+    rgb-flame-flicker 0.95s ease-in-out infinite;
+  will-change: opacity, transform, background-position;
+}
+
+.rgb-flame-card.rgb-flame-paused {
+  animation-play-state: paused;
+  opacity: 0.85;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 30, 86, 0.35),
+    rgba(255, 106, 0, 0.35),
+    rgba(30, 215, 96, 0.35),
+    rgba(0, 229, 255, 0.35),
+    rgba(168, 85, 247, 0.35)
+  );
+}
+
+.rgb-flame-card.rgb-flame-paused::before,
+.rgb-flame-card.rgb-flame-paused::after {
+  animation-play-state: paused;
+  opacity: 0.16;
+}
+
+/* Sleek RGB flaming rim along the top edge of the floating desktop player dock */
+.rgb-flame-top-stroke {
+  border-top: none !important;
+}
+
+.rgb-flame-top-stroke::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 30, 86, 0.78),
+    rgba(255, 106, 0, 0.78),
+    rgba(255, 214, 0, 0.68),
+    rgba(30, 215, 96, 0.85),
+    rgba(0, 229, 255, 0.78),
+    rgba(99, 102, 241, 0.75),
+    rgba(217, 70, 239, 0.78),
+    rgba(255, 30, 86, 0.78)
+  );
+  background-size: 200% 100%;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.75;
+  animation: rgb-flame-flow 4.5s linear infinite;
+  will-change: background-position;
+}
+
+.rgb-flame-top-stroke::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: -5px;
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 30, 86, 0.42),
+    rgba(255, 106, 0, 0.38),
+    rgba(30, 215, 96, 0.46),
+    rgba(0, 229, 255, 0.42),
+    rgba(168, 85, 247, 0.4),
+    rgba(255, 30, 86, 0.42)
+  );
+  background-size: 200% 100%;
+  filter: blur(8px);
+  pointer-events: none;
+  z-index: -1;
+  animation:
+    rgb-flame-flow 4.5s linear infinite,
+    rgb-flame-flicker 1.6s ease-in-out infinite;
+  will-change: background-position, opacity, transform;
+}
+
+.rgb-flame-top-stroke.rgb-flame-paused::before {
+  animation-play-state: paused;
+  opacity: 0.28;
+}
+
+.rgb-flame-top-stroke.rgb-flame-paused::after {
+  animation-play-state: paused;
+  opacity: 0.08;
+}
+
+/* Precision hover-revealed range slider for bottom player dock */
+input[type="range"].studio-slider-dock {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].studio-slider-dock::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #1ED760;
+  box-shadow: 0 0 10px rgba(30, 215, 96, 0.65), 0 2px 6px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover input[type="range"].studio-slider-dock::-webkit-slider-thumb,
+input[type="range"].studio-slider-dock:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+  transform: scale(1);
+}
+
+input[type="range"].studio-slider-dock::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #1ED760;
+  box-shadow: 0 0 10px rgba(30, 215, 96, 0.65), 0 2px 6px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover input[type="range"].studio-slider-dock::-moz-range-thumb,
+input[type="range"].studio-slider-dock:focus-visible::-moz-range-thumb {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .eq-bar-1,
+  .eq-bar-2,
+  .eq-bar-3,
+  .eq-bar-4,
+  .animate-sheet-up,
+  .ambient-orb-1,
+  .ambient-orb-2,
+  .ambient-orb-3,
+  .animate-play-halo,
+  .animate-progress-shimmer,
+  .animate-vinyl-spin,
+  .spectrum-bar,
+  .skeleton-shimmer,
+  .rgb-flame-card,
+  .rgb-flame-card::before,
+  .rgb-flame-card::after,
+  .rgb-flame-top-stroke::before,
+  .rgb-flame-top-stroke::after {
+    animation: none !important;
+  }
+}
