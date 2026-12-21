@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import {
   ChevronDown,
   Gauge,
   Heart,
   ListMusic,
   Loader2,
+  MonitorSmartphone,
   Moon,
   Pause,
   Play,
@@ -73,6 +74,7 @@ export function NowPlayingOverlay() {
     repeatMode,
     autoPlayRadio,
     playbackRate,
+    backgroundPlay,
     showVideo,
     isNowPlayingOpen,
     sleepTimer,
@@ -90,6 +92,7 @@ export function NowPlayingOverlay() {
     toggleShuffle,
     cycleRepeat,
     toggleAutoPlayRadio,
+    toggleBackgroundPlay,
     setPlaybackRate,
     setSleepTimer,
     playFromQueue,
@@ -389,7 +392,7 @@ export function NowPlayingOverlay() {
                   </button>
                   {sleepSecondsLeft !== null && (
                     <>
-                      <span className="mx-1.5 text-white/25">·</span>
+                      <span className="mx-1.5 text-white/25">Â·</span>
                       <span className="text-[#1ED760] font-mono-num">
                         Sleep {formatTime(sleepSecondsLeft)}
                       </span>
@@ -397,7 +400,7 @@ export function NowPlayingOverlay() {
                   )}
                   {sleepTimer === -1 && (
                     <>
-                      <span className="mx-1.5 text-white/25">·</span>
+                      <span className="mx-1.5 text-white/25">Â·</span>
                       <span className="text-[#1ED760]">Sleep at track end</span>
                     </>
                   )}
@@ -531,6 +534,19 @@ export function NowPlayingOverlay() {
 
                 <button
                   type="button"
+                  onClick={toggleBackgroundPlay}
+                  className={`px-3 h-9 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    backgroundPlay
+                      ? 'bg-[#1ED760]/15 text-[#1ED760]'
+                      : 'bg-white/[0.05] text-[#9CA3AF] hover:text-white'
+                  }`}
+                >
+                  <MonitorSmartphone size={14} />
+                  <span>Background</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setUtilityMenu((m) => (m === 'speed' ? 'none' : 'speed'))}
                   className={`px-3 h-9 rounded-lg text-xs font-mono-num flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     utilityMenu === 'speed' || playbackRate !== 1
@@ -539,7 +555,7 @@ export function NowPlayingOverlay() {
                   }`}
                 >
                   <Gauge size={14} />
-                  <span>{playbackRate}×</span>
+                  <span>{playbackRate}Ã—</span>
                 </button>
 
                 <button
@@ -593,7 +609,7 @@ export function NowPlayingOverlay() {
                         : 'text-[#D1D5DB] hover:bg-white/[0.08]'
                     }`}
                   >
-                    {rate}×
+                    {rate}Ã—
                   </button>
                 ))}
               </div>
@@ -696,3 +712,4 @@ export function NowPlayingOverlay() {
     </div>
   );
 }
+

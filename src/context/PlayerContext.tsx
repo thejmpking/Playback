@@ -63,6 +63,7 @@ interface PlayerSettings {
   repeatMode: RepeatMode;
   autoPlayRadio: boolean;
   playbackRate: number;
+  backgroundPlay: boolean;
 }
 
 interface ToastMessage {
@@ -92,6 +93,7 @@ interface PlayerContextValue {
   sleepSecondsLeft: number | null;
   isRadioLoading: boolean;
   apiReady: boolean;
+  backgroundPlay: boolean;
 
   // Library & history
   playlists: Playlist[];
@@ -119,6 +121,7 @@ interface PlayerContextValue {
   cycleRepeat: () => void;
   toggleAutoPlayRadio: () => void;
   setPlaybackRate: (rate: number) => void;
+  toggleBackgroundPlay: () => void;
   setShowVideo: (show: boolean | ((prev: boolean) => boolean)) => void;
   setIsNowPlayingOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   setIsQueueOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
@@ -166,6 +169,7 @@ const DEFAULT_SETTINGS: PlayerSettings = {
   repeatMode: 'off',
   autoPlayRadio: true,
   playbackRate: 1,
+  backgroundPlay: true,
 };
 
 let ytApiPromise: Promise<YTNamespace> | null = null;
@@ -238,6 +242,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const consecutiveErrorsRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
   const failedIdsRef = useRef<Set<string>>(new Set());
+  const shouldKeepPlayingRef = useRef(false);
+  const backgroundResumeTimerRef = useRef<number | null>(null);
 
   // Keep fresh refs for callbacks fired by YouTube IFrame API
   const queueRef = useRef(queue);
@@ -315,6 +321,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const loadVideoInPlayer = useCallback((track: Track, autoPlay: boolean) => {
     setCurrentTime(0);
     setDuration(track.durationSeconds || 0);
+    shouldKeepPlayingRef.current = autoPlay;
     const player = playerRef.current;
     if (!player) {
       pendingLoadRef.current = { videoId: track.id, autoPlay };
@@ -505,6 +512,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             const state = e.data;
             if (state === YT.PlayerState.PLAYING) {
               consecutiveErrorsRef.current = 0;
+              shouldKeepPlayingRef.current = true;
               setIsPlaying(true);
               setIsBuffering(false);
               const d = e.target.getDuration?.() || 0;
@@ -529,8 +537,20 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                 );
               }
             } else if (state === YT.PlayerState.PAUSED) {
-              setIsPlaying(false);
               setIsBuffering(false);
+              if (shouldKeepPlayingRef.current && settingsRef.current.backgroundPlay && document.visibilityState !== 'visible') {
+                window.setTimeout(() => {
+                  try {
+                    if (shouldKeepPlayingRef.current && settingsRef.current.backgroundPlay && document.visibilityState !== 'visible') {
+                      playerRef.current?.playVideo();
+                    }
+                  } catch {
+                    // ignore background resume errors
+                  }
+                }, 250);
+                return;
+              }
+              setIsPlaying(false);
             } else if (state === YT.PlayerState.BUFFERING) {
               setIsBuffering(true);
             } else if (state === YT.PlayerState.ENDED) {
@@ -581,6 +601,50 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(id);
   }, [isPlaying]);
 
+  // Keep playback alive when app is backgrounded / screen is off (PWA/mobile best-effort)
+  useEffect(() => {
+    const clearResumeTimer = () => {
+      if (backgroundResumeTimerRef.current !== null) {
+        window.clearInterval(backgroundResumeTimerRef.current);
+        backgroundResumeTimerRef.current = null;
+      }
+    };
+
+    const tryResume = () => {
+      if (!shouldKeepPlayingRef.current || !settingsRef.current.backgroundPlay) return;
+      const player = playerRef.current;
+      if (!player) return;
+      try {
+        const state = player.getPlayerState?.();
+        if (state !== 1 && state !== 3) {
+          player.playVideo();
+        }
+      } catch {
+        // ignore resume errors
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (isPlaying) shouldKeepPlayingRef.current = true;
+        if (shouldKeepPlayingRef.current && settingsRef.current.backgroundPlay) {
+          clearResumeTimer();
+          tryResume();
+          backgroundResumeTimerRef.current = window.setInterval(tryResume, 4000);
+        }
+      } else {
+        clearResumeTimer();
+        if (shouldKeepPlayingRef.current) tryResume();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      clearResumeTimer();
+    };
+  }, [isPlaying]);
+
   // Sleep timer countdown
   useEffect(() => {
     if (sleepTimer <= 0) {
@@ -591,6 +655,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setSleepSecondsLeft((prev) => {
         if (prev === null) return null;
         if (prev <= 1) {
+          shouldKeepPlayingRef.current = false;
           playerRef.current?.pauseVideo();
           setIsPlaying(false);
           setSleepTimerState(0);
@@ -669,14 +734,17 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const player = playerRef.current;
     if (!currentTrackRef.current) return;
     if (!player) {
+      shouldKeepPlayingRef.current = true;
       pendingLoadRef.current = { videoId: currentTrackRef.current.id, autoPlay: true };
       return;
     }
     try {
       const state = player.getPlayerState?.();
       if (state === 1 || state === 3) {
+        shouldKeepPlayingRef.current = false;
         player.pauseVideo();
       } else {
+        shouldKeepPlayingRef.current = true;
         player.playVideo();
       }
     } catch {
@@ -725,8 +793,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!('mediaSession' in navigator)) return;
     const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
-      ['play', () => playerRef.current?.playVideo()],
-      ['pause', () => playerRef.current?.pauseVideo()],
+      ['play', () => { shouldKeepPlayingRef.current = true; playerRef.current?.playVideo(); }],
+      ['pause', () => { shouldKeepPlayingRef.current = false; playerRef.current?.pauseVideo(); }],
       ['nexttrack', () => advanceNextRef.current(false)],
       ['previoustrack', () => prevTrack()],
       ['seekbackward', () => seekRelative(-10)],
@@ -815,6 +883,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     },
     [setSettings, showToast],
   );
+
+  const toggleBackgroundPlay = useCallback(() => {
+    setSettings((prev) => {
+      const next = !prev.backgroundPlay;
+      showToast(next ? 'Background play enabled' : 'Background play off');
+      return { ...prev, backgroundPlay: next };
+    });
+  }, [setSettings, showToast]);
 
   const setSleepTimer = useCallback(
     (minutes: SleepTimerOption) => {
@@ -1180,6 +1256,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       repeatMode: settings.repeatMode,
       autoPlayRadio: settings.autoPlayRadio,
       playbackRate: settings.playbackRate,
+      backgroundPlay: settings.backgroundPlay,
       showVideo,
       isNowPlayingOpen,
       isQueueOpen,
@@ -1209,6 +1286,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       cycleRepeat,
       toggleAutoPlayRadio,
       setPlaybackRate,
+      toggleBackgroundPlay,
       setShowVideo,
       setIsNowPlayingOpen,
       setIsQueueOpen,

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Loader2, Radio, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Headphones, Loader2, Radio, Trash2, X } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { Artwork } from './Artwork';
 import { EqualizerBars } from './EqualizerBars';
@@ -11,6 +11,7 @@ export function QueuePanel() {
     isPlaying,
     isQueueOpen,
     autoPlayRadio,
+    backgroundPlay,
     isRadioLoading,
     setIsQueueOpen,
     playFromQueue,
@@ -18,6 +19,7 @@ export function QueuePanel() {
     removeFromQueue,
     clearQueue,
     toggleAutoPlayRadio,
+    toggleBackgroundPlay,
   } = usePlayer();
 
   if (!isQueueOpen) return null;
@@ -153,8 +155,8 @@ export function QueuePanel() {
         <IcerodeAd variant="compact" />
       </div>
 
-      {/* Auto-play footer toggle */}
-      <div className="px-4 py-3.5 border-t border-white/[0.08] shrink-0">
+      {/* Playback options */}
+      <div className="px-4 py-3.5 border-t border-white/[0.08] shrink-0 space-y-2">
         <button
           type="button"
           onClick={toggleAutoPlayRadio}
@@ -170,6 +172,27 @@ export function QueuePanel() {
           <span
             className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
               autoPlayRadio ? 'bg-[#1ED760] justify-end' : 'bg-white/15 justify-start'
+            }`}
+          >
+            <span className="w-4 h-4 rounded-full bg-white shadow" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleBackgroundPlay}
+          className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 text-left">
+            <Headphones size={16} className={backgroundPlay ? 'text-[#1ED760]' : 'text-[#8A8F9B]'} />
+            <div>
+              <p className="text-xs font-medium text-white">Background play</p>
+              <p className="text-[11px] text-[#8A8F9B]">Keep audio going when app is hidden</p>
+            </div>
+          </div>
+          <span
+            className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+              backgroundPlay ? 'bg-[#1ED760] justify-end' : 'bg-white/15 justify-start'
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-white shadow" />
