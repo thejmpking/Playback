@@ -10,7 +10,6 @@ import { PlayerBar } from './components/PlayerBar';
 import { QueuePanel } from './components/QueuePanel';
 import { NowPlayingOverlay } from './components/NowPlayingOverlay';
 import { FloatingVideoPlayer } from './components/FloatingVideoPlayer';
-import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineBanner } from './components/OfflineBanner';
 import { AddLinkModal } from './components/AddLinkModal';
 import { CreatePlaylistModal } from './components/CreatePlaylistModal';
@@ -496,8 +495,6 @@ function AppShell() {
 
             {/* Right Utility Control Island */}
             <div className="flex items-center gap-1 h-12 px-2 rounded-2xl bg-[#111214]/76 backdrop-blur-xl border border-white/[0.09] shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_28px_-14px_rgba(0,0,0,0.75)]">
-              <PWAInstallButton />
-
 
 
               <button
@@ -651,6 +648,7 @@ export default function App() {
     </PlayerProvider>
   );
 }
+
 
 
 
