@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Play, Shuffle, User } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import type { ArtistProfileResponse } from '../types/music';
@@ -21,7 +21,7 @@ export function ArtistView({ artistName, onBack, onOpenPlaylist }: ArtistViewPro
     setLoading(true);
     setProfile(null);
 
-    fetch(`/api/youtube/artist?name=${encodeURIComponent(artistName)}`, { signal: ctrl.signal })
+    fetch(`/api/music/artist?name=${encodeURIComponent(artistName)}`, { signal: ctrl.signal })
       .then((r) => r.json())
       .then((json: ArtistProfileResponse) => setProfile(json))
       .catch(() => {
@@ -82,8 +82,8 @@ export function ArtistView({ artistName, onBack, onOpenPlaylist }: ArtistViewPro
           </h1>
           <p className="text-xs text-[#9CA3AF] mt-2 font-mono-num">
             {loading
-              ? 'Loading YouTube discography...'
-              : `${profile?.tracks.length || 0} tracks · ${profile?.playlists.length || 0} playlists`}
+              ? 'Loading discography...'
+              : `${profile?.tracks.length || 0} tracks Â· ${profile?.playlists.length || 0} playlists`}
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 mt-5">
@@ -127,7 +127,7 @@ export function ArtistView({ artistName, onBack, onOpenPlaylist }: ArtistViewPro
               </div>
             ) : (
               <div className="py-12 text-center rounded-2xl bg-[#111214] border border-white/[0.06] text-sm text-[#9CA3AF]">
-                No YouTube tracks found for {artistName} right now.
+                No tracks found for {artistName} right now.
               </div>
             )}
           </section>
@@ -168,3 +168,4 @@ export function ArtistView({ artistName, onBack, onOpenPlaylist }: ArtistViewPro
     </div>
   );
 }
+

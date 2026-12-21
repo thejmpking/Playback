@@ -1,8 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CURATED_TRACKS } from '../data/catalog';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import type { Playlist, RepeatMode, SleepTimerOption, Track } from '../types/music';
-import { cleanTrackMetadata, extractYouTubePlaylistId, extractYouTubeVideoId, formatTime } from '../utils/youtube';
+import { cleanTrackMetadata, extractPlaylistId, extractVideoId, formatTime } from '../utils/links';
 
 interface YTPlayerInstance {
   loadVideoById: (options: string | { videoId: string; startSeconds?: number }) => void;
@@ -103,7 +103,7 @@ interface PlayerContextValue {
   requestedArtist: { name: string; seq: number } | null;
   toast: ToastMessage | null;
 
-  // Anchor ref for seamless persistent YouTube video iframe placement
+  // Anchor ref for seamless persistent video iframe placement
   setVideoAnchor: (el: HTMLElement | null) => void;
   videoAnchorRect: DOMRect | null;
 
@@ -134,8 +134,8 @@ interface PlayerContextValue {
   moveQueueItem: (fromIndex: number, toIndex: number) => void;
   clearQueue: () => void;
 
-  // YouTube smart link resolver
-  playOrImportYouTubeInput: (rawInput: string) => Promise<{ ok: boolean; type?: 'video' | 'playlist'; message: string }>;
+  // Link resolver
+  playOrImportLinkInput: (rawInput: string) => Promise<{ ok: boolean; type?: 'video' | 'playlist'; message: string }>;
 
   // Library actions
   isLiked: (trackId: string) => boolean;
@@ -174,7 +174,7 @@ const DEFAULT_SETTINGS: PlayerSettings = {
 
 let ytApiPromise: Promise<YTNamespace> | null = null;
 
-function loadYouTubeIframeAPI(): Promise<YTNamespace> {
+function loadPlaybackIframeAPI(): Promise<YTNamespace> {
   if (window.YT && window.YT.Player) {
     return Promise.resolve(window.YT);
   }
@@ -245,7 +245,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const shouldKeepPlayingRef = useRef(false);
   const backgroundResumeTimerRef = useRef<number | null>(null);
 
-  // Keep fresh refs for callbacks fired by YouTube IFrame API
+  // Keep fresh refs for callbacks fired by playback iframe API
   const queueRef = useRef(queue);
   const indexRef = useRef(currentIndex);
   const settingsRef = useRef(settings);
@@ -357,7 +357,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           params.set('artist', seedTrack.artist);
           params.set('title', seedTrack.title);
         }
-        const resp = await fetch(`/api/youtube/related?${params.toString()}`);
+        const resp = await fetch(`/api/music/related?${params.toString()}`);
         const json = (await resp.json()) as { tracks?: Track[] };
         const existingIds = new Set([
           ...queueRef.current.map((t) => t.id),
@@ -463,11 +463,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setIsPlaying(false);
   };
 
-  // Initialize single persistent YouTube IFrame player instance
+  // Initialize single persistent playback iframe player instance
   useEffect(() => {
     let cancelled = false;
 
-    void loadYouTubeIframeAPI().then((YT) => {
+    void loadPlaybackIframeAPI().then((YT) => {
       if (cancelled || playerRef.current) return;
       const mountEl = document.getElementById('zloop-yt-player');
       if (!mountEl) return;
@@ -527,10 +527,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
                   );
                 }
               }
-              // Enrich generic title if YouTube API knows the real title
+              // Enrich generic title if API knows the real title
               const vd = e.target.getVideoData?.();
               const active = currentTrackRef.current;
-              if (vd?.title && active && active.title.startsWith('YouTube Track (')) {
+              if (vd?.title && active && active.title.startsWith('Track (')) {
                 const { title, artist } = cleanTrackMetadata(vd.title, vd.author || active.artist);
                 setQueue((prev) =>
                   prev.map((t) => (t.id === active.id ? { ...t, title, artist, rawTitle: vd.title } : t)),
@@ -565,7 +565,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             setIsBuffering(false);
             consecutiveErrorsRef.current += 1;
             if (consecutiveErrorsRef.current <= 4) {
-              showToast('Video blocked for embedded playback — skipping to next', 'error');
+              showToast('Video blocked for embedded playback â€” skipping to next', 'error');
               advanceNextRef.current(false);
             } else {
               setIsPlaying(false);
@@ -659,7 +659,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           playerRef.current?.pauseVideo();
           setIsPlaying(false);
           setSleepTimerState(0);
-          showToast('Sleep timer ended — playback paused.');
+          showToast('Sleep timer ended â€” playback paused.');
           return null;
         }
         return prev - 1;
@@ -879,7 +879,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // ignore
       }
-      showToast(`Speed set to ${rate}×`);
+      showToast(`Speed set to ${rate}Ã—`);
     },
     [setSettings, showToast],
   );
@@ -1058,21 +1058,21 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     [setPlaylists, showToast],
   );
 
-  // Resolve any pasted YouTube video URL, ID, or playlist URL and play/import automatically
-  const playOrImportYouTubeInput = useCallback(
+  // Resolve any pasted video URL, ID, or playlist URL and play/import automatically
+  const playOrImportLinkInput = useCallback(
     async (rawInput: string): Promise<{ ok: boolean; type?: 'video' | 'playlist'; message: string }> => {
-      const playlistId = extractYouTubePlaylistId(rawInput);
-      const videoId = extractYouTubeVideoId(rawInput);
+      const playlistId = extractPlaylistId(rawInput);
+      const videoId = extractVideoId(rawInput);
 
       // Prefer playlist import if user pasted a standalone playlist link (no explicit video ID)
       if (playlistId && !videoId) {
         try {
-          const resp = await fetch(`/api/youtube/playlist?list=${encodeURIComponent(playlistId)}`);
+          const resp = await fetch(`/api/music/playlist?list=${encodeURIComponent(playlistId)}`);
           const json = (await resp.json()) as { title?: string; tracks?: Track[]; message?: string };
           if (json.tracks && json.tracks.length > 0) {
             const imported = createPlaylist(
-              json.title || 'Imported YouTube Playlist',
-              `Imported ${json.tracks.length} tracks from YouTube`,
+              json.title || 'Imported Playlist',
+              `Imported ${json.tracks.length} tracks`,
               json.tracks.map((t) => ({ ...t, source: 'imported' as const })),
             );
             playTrack(imported.tracks[0], imported.tracks, 0);
@@ -1087,42 +1087,42 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             message: json.message || 'Could not load tracks from that playlist. Make sure it is public.',
           };
         } catch {
-          return { ok: false, message: 'Unable to reach YouTube to import that playlist.' };
+          return { ok: false, message: 'Unable to import that playlist right now.' };
         }
       }
 
       if (videoId) {
         try {
-          const resp = await fetch(`/api/youtube/info?id=${encodeURIComponent(videoId)}`);
+          const resp = await fetch(`/api/music/info?id=${encodeURIComponent(videoId)}`);
           const json = (await resp.json()) as { track?: Track };
           const track: Track = json.track || {
             id: videoId,
-            title: `YouTube Track (${videoId})`,
-            artist: 'YouTube Audio',
+            title: `Track (${videoId})`,
+            artist: 'Unknown Artist',
             duration: '0:00',
             durationSeconds: 0,
             thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-            source: 'youtube',
+            source: 'remote',
           };
           playTrack(track);
-          showToast(`Playing from YouTube: ${track.title}`, 'accent');
+          showToast(`Now playing: ${track.title}`, 'accent');
           return { ok: true, type: 'video', message: `Now playing "${track.title}"` };
         } catch {
           const fallback: Track = {
             id: videoId,
-            title: `YouTube Track (${videoId})`,
-            artist: 'YouTube Audio',
+            title: `Track (${videoId})`,
+            artist: 'Unknown Artist',
             duration: '0:00',
             durationSeconds: 0,
             thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-            source: 'youtube',
+            source: 'remote',
           };
           playTrack(fallback);
           return { ok: true, type: 'video', message: 'Started streaming video audio.' };
         }
       }
 
-      return { ok: false, message: 'Paste a valid YouTube video URL, playlist URL, or 11-character video ID.' };
+      return { ok: false, message: 'Paste a valid video URL, playlist URL, or video ID.' };
     },
     [createPlaylist, playTrack, showToast],
   );
@@ -1164,7 +1164,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const shareText = url.toString();
       if (navigator.share && /iphone|ipad|ipod|android/i.test(navigator.userAgent)) {
         navigator
-          .share({ title: `${track.title} — ${track.artist}`, url: shareText })
+          .share({ title: `${track.title} â€” ${track.artist}`, url: shareText })
           .catch(() => {
             // user cancelled native share
           });
@@ -1296,7 +1296,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       removeFromQueue,
       moveQueueItem,
       clearQueue,
-      playOrImportYouTubeInput,
+      playOrImportLinkInput,
       isLiked,
       toggleLike,
       createPlaylist,
@@ -1353,7 +1353,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       removeFromQueue,
       moveQueueItem,
       clearQueue,
-      playOrImportYouTubeInput,
+      playOrImportLinkInput,
       isLiked,
       toggleLike,
       createPlaylist,
@@ -1389,3 +1389,6 @@ export function usePlayer(): PlayerContextValue {
 export function usePlaybackProgress(): PlaybackProgressValue {
   return useContext(PlaybackProgressContext);
 }
+
+
+

@@ -1,11 +1,11 @@
 ﻿import { usePlayer } from '../context/PlayerContext';
 
 /**
- * Keeps a single persistent YouTube IFrame Player mounted across the entire app lifecycle.
+ * Keeps a single persistent playback frame mounted across the entire app lifecycle.
  * - Audio-first mode: stays mounted unobtrusively behind the canvas so playback never pauses.
  * - Video mode: smoothly positions over the active video anchor element without reloading.
  */
-export function YouTubeStage() {
+export function PlaybackStage() {
   const { showVideo, videoAnchorRect } = usePlayer();
 
   const isVisible = showVideo && videoAnchorRect !== null && videoAnchorRect.width > 40 && videoAnchorRect.height > 40;
@@ -43,4 +43,3 @@ export function YouTubeStage() {
     </div>
   );
 }
-

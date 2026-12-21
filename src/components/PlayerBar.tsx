@@ -1,4 +1,4 @@
-import {
+﻿import {
   Heart,
   ListMusic,
   Loader2,
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { usePlaybackProgress, usePlayer } from '../context/PlayerContext';
-import { formatTime } from '../utils/youtube';
+import { formatTime } from '../utils/links';
 import { Artwork } from './Artwork';
 import { EqualizerBars } from './EqualizerBars';
 
@@ -123,7 +123,7 @@ export function PlayerBar({ sidebarExpanded = false }: { sidebarExpanded?: boole
                       {currentTrack.artist}
                     </span>
                     <span aria-hidden="true" className="text-[#4B5563] text-[10px] shrink-0">
-                      •
+                      â€¢
                     </span>
                     {isLive ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-rose-400 shrink-0">
@@ -503,3 +503,4 @@ export function PlayerBar({ sidebarExpanded = false }: { sidebarExpanded?: boole
     </>
   );
 }
+

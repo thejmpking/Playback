@@ -1,5 +1,6 @@
-{
+﻿{
   "name": "Zloop",
-  "description": "A modern desktop and mobile-first music player that automatically streams YouTube videos as seamless, continuous music with smart queue radio, playlists, and audio-first playback.",
+  "description": "A modern desktop and mobile-first music player that automatically streams online videos as seamless, continuous music with smart queue radio, playlists, and audio-first playback.",
   "requestFramePermissions": []
 }
+

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Clock, Link2, ListMusic, Radio, Search, SlidersHorizontal, Video, X } from 'lucide-react';
+﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Clock, ListMusic, Radio, Search, SlidersHorizontal, Video, X } from 'lucide-react';
 import { PlayerProvider, usePlayer } from './context/PlayerContext';
 import { SEARCH_GENRE_CHIPS } from './data/catalog';
 import type { Track, ViewTab } from './types/music';
-import { extractYouTubeVideoId, looksLikeYouTubeInput } from './utils/youtube';
+import { extractVideoId, looksLikeLinkInput } from './utils/links';
 import { BrandMark, Sidebar } from './components/Sidebar';
 import { MobileNav } from './components/MobileNav';
 import { PlayerBar } from './components/PlayerBar';
@@ -12,9 +12,9 @@ import { NowPlayingOverlay } from './components/NowPlayingOverlay';
 import { FloatingVideoPlayer } from './components/FloatingVideoPlayer';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineBanner } from './components/OfflineBanner';
-import { AddYouTubeModal } from './components/AddYouTubeModal';
+import { AddLinkModal } from './components/AddLinkModal';
 import { CreatePlaylistModal } from './components/CreatePlaylistModal';
-import { YouTubeStage } from './components/YouTubeStage';
+import { PlaybackStage } from './components/PlaybackStage';
 import { AmbientBackdrop } from './components/AmbientBackdrop';
 import { HomeView } from './views/HomeView';
 import { SearchView } from './views/SearchView';
@@ -33,7 +33,7 @@ function AppShell() {
     setShowVideo,
     setIsNowPlayingOpen,
     setIsAddModalOpen,
-    playOrImportYouTubeInput,
+    playOrImportLinkInput,
     playTrack,
     recentSearches,
     addRecentSearch,
@@ -75,7 +75,7 @@ function AppShell() {
   const [searchFocused, setSearchFocused] = useState(false);
   const deepLinkHandledRef = useRef(false);
 
-  // Live YouTube autocomplete suggestions state
+  // Live autocomplete suggestions state
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [activeSuggestIdx, setActiveSuggestIdx] = useState(-1);
@@ -83,7 +83,7 @@ function AppShell() {
 
   useEffect(() => {
     const trimmed = topSearch.trim();
-    if (trimmed.length < 2 || looksLikeYouTubeInput(trimmed)) {
+    if (trimmed.length < 2 || looksLikeLinkInput(trimmed)) {
       setSuggestions([]);
       setSuggestOpen(false);
       return;
@@ -92,7 +92,7 @@ function AppShell() {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const resp = await fetch(`/api/youtube/suggestions?q=${encodeURIComponent(trimmed)}`, {
+        const resp = await fetch(`/api/music/suggestions?q=${encodeURIComponent(trimmed)}`, {
           signal: controller.signal,
         });
         const json = (await resp.json()) as { suggestions?: string[] };
@@ -152,10 +152,10 @@ function AppShell() {
       const trackParam = params.get('track');
 
       if (trackParam && isInitial && !deepLinkHandledRef.current) {
-        const videoId = extractYouTubeVideoId(trackParam);
+        const videoId = extractVideoId(trackParam);
         if (videoId) {
           deepLinkHandledRef.current = true;
-          fetch(`/api/youtube/info?id=${encodeURIComponent(videoId)}`)
+          fetch(`/api/music/info?id=${encodeURIComponent(videoId)}`)
             .then((r) => r.json())
             .then((json: { track?: Track }) => {
               if (json.track) {
@@ -270,10 +270,10 @@ function AppShell() {
       handleNavigate('search', null);
       return;
     }
-    if (looksLikeYouTubeInput(trimmed)) {
+    if (looksLikeLinkInput(trimmed)) {
       setSuggestOpen(false);
       setSearchFocused(false);
-      const res = await playOrImportYouTubeInput(trimmed);
+      const res = await playOrImportLinkInput(trimmed);
       if (res.ok) setTopSearch('');
       return;
     }
@@ -294,8 +294,8 @@ function AppShell() {
       {/* Floating ambient gradient lighting backdrop */}
       <AmbientBackdrop />
 
-      {/* Persistent background/docked YouTube IFrame Player */}
-      <YouTubeStage />
+      {/* Persistent background/docked player */}
+      <PlaybackStage />
 
       {/* Desktop Floating Glass Sidebar Rail */}
       <Sidebar
@@ -313,7 +313,7 @@ function AppShell() {
           sidebarExpanded ? 'lg:pl-[252px]' : 'lg:pl-[92px]'
         } ${isQueueOpen ? 'lg:pr-[340px]' : ''} pb-[calc(max(env(safe-area-inset-bottom,0px),8px)+156px)] lg:pb-[108px]`}
       >
-        {/* Top Bar with live YouTube autocomplete suggestions + Filters popover + Right Utility Island */}
+        {/* Top Bar with live autocomplete suggestions + Filters popover + Right Utility Island */}
         <header className="px-4 sm:px-6 lg:pr-8 pb-2 pt-[calc(env(safe-area-inset-top,0px)+1.5rem)] lg:pt-7">
           <div className="flex items-center gap-3">
             {/* Mobile Brand Emblem */}
@@ -357,9 +357,9 @@ function AppShell() {
                       setSearchFocused(false);
                     }
                   }}
-                  placeholder="Search songs, playlists, or paste a YouTube link..."
+                  placeholder="Search songs, playlists, or paste a link..."
                   className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder:text-[#757982] focus:outline-none"
-                  aria-label="Search YouTube music"
+                  aria-label="Search music"
                   autoComplete="off"
                 />
                 <button
@@ -420,7 +420,7 @@ function AppShell() {
                 </div>
               )}
 
-              {/* Real-time YouTube Autocomplete Suggestions */}
+              {/* Real-time autocomplete suggestions */}
               {suggestOpen && suggestions.length > 0 && (
                 <div className="absolute left-0 right-0 top-14 z-50 rounded-2xl bg-[#121316] border border-white/10 shadow-2xl overflow-hidden py-1.5">
                   {suggestions.map((s, idx) => (
@@ -446,7 +446,7 @@ function AppShell() {
                       onClick={() => triggerSearch(topSearch, undefined, 'playlists')}
                       className="text-[11px] font-medium text-[#1ED760] hover:underline px-2 py-1.5 cursor-pointer"
                     >
-                      Search “{topSearch.trim()}” playlists on YouTube
+                      Search "{topSearch.trim()}" playlists
                     </button>
                   </div>
                 </div>
@@ -465,7 +465,7 @@ function AppShell() {
                       }}
                       className="text-xs font-medium text-[#1ED760] hover:underline cursor-pointer"
                     >
-                      Paste YouTube URL
+                      Paste link
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -481,7 +481,7 @@ function AppShell() {
                     ))}
                   </div>
                   <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between">
-                    <p className="text-xs text-[#8E929B]">Browse full YouTube playlists</p>
+                    <p className="text-xs text-[#8E929B]">Browse full playlists</p>
                     <button
                       type="button"
                       onClick={() => handleFilterPick('Music Playlists', 'top music playlist 2026', 'playlists')}
@@ -498,15 +498,7 @@ function AppShell() {
             <div className="flex items-center gap-1 h-12 px-2 rounded-2xl bg-[#111214]/76 backdrop-blur-xl border border-white/[0.09] shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_28px_-14px_rgba(0,0,0,0.75)]">
               <PWAInstallButton />
 
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(true)}
-                title="Paste YouTube video or playlist link"
-                aria-label="Paste YouTube link"
-                className="w-9 h-9 rounded-xl flex items-center justify-center text-[#D1D5DB] hover:text-[#1ED760] hover:bg-white/[0.06] transition-colors cursor-pointer"
-              >
-                <Link2 size={17} />
-              </button>
+
 
               <button
                 type="button"
@@ -618,8 +610,8 @@ function AppShell() {
       {/* Fullscreen Now Playing Sheet */}
       <NowPlayingOverlay />
 
-      {/* Paste YouTube URL / Playlist Import Modal */}
-      <AddYouTubeModal />
+      {/* Paste link / Playlist Import Modal */}
+      <AddLinkModal />
 
       {/* Create Playlist Modal */}
       <CreatePlaylistModal
@@ -659,3 +651,8 @@ export default function App() {
     </PlayerProvider>
   );
 }
+
+
+
+
+

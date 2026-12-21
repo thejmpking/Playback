@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import { Maximize2, Minimize2, Pause, Play, X } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 
 /**
  * Corner-docked floating mini video window shown when Video mode is ON
  * while browsing outside the full Now Playing overlay.
- * Docks the single persistent YouTube IFrame without interrupting playback.
+ * Docks the single persistent playback frame without interrupting playback.
  */
 export function FloatingVideoPlayer() {
   const {
@@ -96,8 +96,9 @@ export function FloatingVideoPlayer() {
         </div>
       </div>
 
-      {/* Video anchor slot — persistent YouTubeStage positions directly over this rect */}
+      {/* Video anchor slot â€” persistent PlaybackStage positions directly over this rect */}
       <div ref={anchorRef} className="w-full aspect-video bg-black" />
     </div>
   );
 }
+

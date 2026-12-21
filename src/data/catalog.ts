@@ -1,4 +1,4 @@
-import type { Playlist, Track } from '../types/music';
+﻿import type { Playlist, Track } from '../types/music';
 
 export const HERO_BANNER_IMAGE = '/src/assets/images/hero_studio_vinyl_1797663513129.jpg';
 
@@ -9,11 +9,11 @@ export const COVER_IMAGES = {
   clubPulse: '/src/assets/images/cover_club_pulse_1797663514087.jpg',
 };
 
-// Curated starter tracks using widely embeddable YouTube audio/music videos
+// Curated starter tracks using widely embeddable online music videos
 export const CURATED_TRACKS: Track[] = [
   {
     id: 'rFZHOHl-L8A',
-    title: 'Lofi Hip Hop Radio — Beats to Relax/Study',
+    title: 'Lofi Hip Hop Radio â€” Beats to Relax/Study',
     artist: 'Lofi Girl',
     duration: 'LIVE',
     durationSeconds: 0,
@@ -23,7 +23,7 @@ export const CURATED_TRACKS: Track[] = [
   },
   {
     id: '4xDzrJKXOOY',
-    title: 'Synthwave Radio — Beats to Chill/Game',
+    title: 'Synthwave Radio â€” Beats to Chill/Game',
     artist: 'Lofi Girl',
     duration: 'LIVE',
     durationSeconds: 0,
@@ -210,3 +210,4 @@ export const SEARCH_GENRE_CHIPS = [
   { label: 'Hip-Hop', query: 'hip hop instrumental beats chill' },
   { label: 'Ambient Focus', query: 'ambient focus music soundscape' },
 ];
+

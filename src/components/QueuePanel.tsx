@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Headphones, Loader2, Radio, Trash2, X } from 'lucide-react';
+﻿import { ArrowDown, ArrowUp, Headphones, Loader2, Radio, Trash2, X } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { Artwork } from './Artwork';
 import { EqualizerBars } from './EqualizerBars';
@@ -83,7 +83,7 @@ export function QueuePanel() {
           {upcoming.length === 0 ? (
             <div className="px-3 py-6 text-center text-xs text-[#8A8F9B] rounded-xl bg-white/[0.03] border border-white/[0.06]">
               {autoPlayRadio
-                ? 'Zloop will automatically play related YouTube music when this track finishes.'
+                ? 'Zloop will automatically play related music when this track finishes.'
                 : 'Add tracks or enable Auto-play to continue listening.'}
             </div>
           ) : (
@@ -166,7 +166,7 @@ export function QueuePanel() {
             <Radio size={16} className={autoPlayRadio ? 'text-[#1ED760]' : 'text-[#8A8F9B]'} />
             <div>
               <p className="text-xs font-medium text-white">Auto-play similar tracks</p>
-              <p className="text-[11px] text-[#8A8F9B]">Keep streaming from YouTube</p>
+              <p className="text-[11px] text-[#8A8F9B]">Keep streaming similar music</p>
             </div>
           </div>
           <span
@@ -202,3 +202,4 @@ export function QueuePanel() {
     </div>
   );
 }
+

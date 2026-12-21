@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+﻿import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Clock, Link2, ListMusic, Loader2, Play, Search, X } from 'lucide-react';
 import { CURATED_TRACKS, SEARCH_GENRE_CHIPS } from '../data/catalog';
 import { usePlayer } from '../context/PlayerContext';
-import type { SearchResponse, Track, YouTubePlaylistSummary } from '../types/music';
-import { looksLikeYouTubeInput } from '../utils/youtube';
+import type { SearchResponse, Track, PlaylistSummary } from '../types/music';
+import { looksLikeLinkInput } from '../utils/links';
 import { Artwork } from '../components/Artwork';
 import { TrackRow } from '../components/TrackRow';
 import { IcerodeAd } from '../components/IcerodeAd';
@@ -16,7 +16,7 @@ interface SearchViewProps {
 export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) {
   const {
     playTrack,
-    playOrImportYouTubeInput,
+    playOrImportLinkInput,
     recentSearches,
     addRecentSearch,
     removeRecentSearch,
@@ -25,7 +25,7 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<'tracks' | 'playlists'>('tracks');
   const [results, setResults] = useState<Track[]>([]);
-  const [playlists, setPlaylists] = useState<YouTubePlaylistSummary[]>([]);
+  const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeGenre, setActiveGenre] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -34,19 +34,19 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
   const [showSuggest, setShowSuggest] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const isUrlInput = looksLikeYouTubeInput(query);
+  const isUrlInput = looksLikeLinkInput(query);
 
   // Live autocomplete inside SearchView input
   useEffect(() => {
     const trimmed = query.trim();
-    if (trimmed.length < 2 || looksLikeYouTubeInput(trimmed)) {
+    if (trimmed.length < 2 || looksLikeLinkInput(trimmed)) {
       setSuggestions([]);
       return;
     }
     const ctrl = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const resp = await fetch(`/api/youtube/suggestions?q=${encodeURIComponent(trimmed)}`, {
+        const resp = await fetch(`/api/music/suggestions?q=${encodeURIComponent(trimmed)}`, {
           signal: ctrl.signal,
         });
         const json = (await resp.json()) as { suggestions?: string[] };
@@ -68,10 +68,10 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
 
       setShowSuggest(false);
 
-      if (looksLikeYouTubeInput(trimmed)) {
+      if (looksLikeLinkInput(trimmed)) {
         setLoading(true);
         setNotice(null);
-        const res = await playOrImportYouTubeInput(trimmed);
+        const res = await playOrImportLinkInput(trimmed);
         setLoading(false);
         setNotice(res.message);
         if (res.ok) setQuery('');
@@ -87,14 +87,14 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
 
       try {
         if (searchMode === 'playlists') {
-          const resp = await fetch(`/api/youtube/playlists?q=${encodeURIComponent(trimmed)}&limit=12`);
-          const json = (await resp.json()) as { playlists?: YouTubePlaylistSummary[] };
+          const resp = await fetch(`/api/music/playlists?q=${encodeURIComponent(trimmed)}&limit=12`);
+          const json = (await resp.json()) as { playlists?: PlaylistSummary[] };
           setPlaylists(json.playlists || []);
           if (!json.playlists || json.playlists.length === 0) {
-            setNotice('No public YouTube playlists found for that search. Try a broader genre keyword.');
+            setNotice('No public playlists found for that search. Try a broader genre keyword.');
           }
         } else {
-          const resp = await fetch(`/api/youtube/search?q=${encodeURIComponent(trimmed)}&limit=18`);
+          const resp = await fetch(`/api/music/search?q=${encodeURIComponent(trimmed)}&limit=18`);
           const json = (await resp.json()) as SearchResponse;
           if (json.tracks && json.tracks.length > 0) {
             setResults(json.tracks);
@@ -109,12 +109,12 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
           }
         }
       } catch {
-        setNotice('Unable to reach live YouTube search right now. Paste any YouTube URL to stream directly.');
+        setNotice('Unable to reach live search right now. Paste a link to stream directly.');
       } finally {
         setLoading(false);
       }
     },
-    [addRecentSearch, playOrImportYouTubeInput],
+    [addRecentSearch, playOrImportLinkInput],
   );
 
   // Trigger search automatically when submitted from top bar or Home cards
@@ -135,7 +135,7 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">Discover & Search</h1>
           <p className="text-sm text-[#8E929B] mt-1">
-            Search live YouTube tracks and public playlists, or paste a link to stream immediately.
+            Search live tracks and public playlists, or paste a link to stream immediately.
           </p>
         </div>
 
@@ -164,7 +164,7 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
               mode === 'playlists' ? 'bg-[#1ED760] text-[#060708]' : 'text-[#A0A4AD] hover:text-white'
             }`}
           >
-            YouTube Playlists
+            Playlists
           </button>
         </div>
       </div>
@@ -190,8 +190,8 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
               }}
               placeholder={
                 mode === 'playlists'
-                  ? 'Search YouTube playlists (e.g. workout hits, chill jazz)...'
-                  : 'Search songs, artists, or paste a YouTube link...'
+                  ? 'Search playlists (e.g. workout hits, chill jazz)...'
+                  : 'Search songs, artists, or paste a link...'
               }
               className="w-full h-12 pl-11 pr-10 rounded-2xl bg-[#111214]/88 border border-white/[0.09] focus:border-[#1ED760]/60 focus:outline-none text-sm text-white placeholder:text-[#6B7280]"
             />
@@ -300,7 +300,7 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
           playlists.length > 0 ? (
             <section>
               <h2 className="font-display text-lg font-semibold text-white mb-4">
-                {activeGenre || `YouTube playlists for “${query}”`}
+                {activeGenre || `Playlists for “${query}”`}
                 <span className="text-xs font-mono-num text-[#8E929B] font-normal ml-2">
                   {playlists.length} playlists
                 </span>
@@ -328,7 +328,7 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
                     <p className="text-sm font-semibold text-white line-clamp-1">{pl.title}</p>
                     <p className="text-xs text-[#8E929B] mt-1 truncate">
                       <span>{pl.author}</span>
-                      <span aria-hidden="true" className="mx-1.5 text-white/25">·</span>
+                      <span aria-hidden="true" className="mx-1.5 text-white/25">Â·</span>
                       <span>{pl.trackCount}</span>
                     </p>
                   </button>
@@ -346,7 +346,7 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
           <section>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-lg font-semibold text-white">
-                {activeGenre ? activeGenre : `Results for “${query || 'search'}”`}
+                {activeGenre ? activeGenre : `Results for â€œ${query || 'search'}â€`}
                 <span className="text-xs font-mono-num text-[#8E929B] font-normal ml-2">
                   {results.length} tracks
                 </span>
@@ -371,7 +371,7 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
             <Search size={28} className="mx-auto text-white/25 mb-3" />
             <p className="text-sm font-medium text-white">No tracks matched your search</p>
             <p className="text-xs text-[#8E929B] mt-1">
-              Try a different song title or paste a direct YouTube video link.
+              Try a different song title or paste a direct video link.
             </p>
           </div>
         )
@@ -437,3 +437,6 @@ export function SearchView({ incomingSearch, onOpenPlaylist }: SearchViewProps) 
     </div>
   );
 }
+
+
+

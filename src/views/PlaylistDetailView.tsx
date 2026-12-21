@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { ArrowLeft, BookmarkPlus, Check, Heart, ListMusic, Loader2, Play, Shuffle, Trash2 } from 'lucide-react';
 import { CURATED_PLAYLISTS } from '../data/catalog';
 import { usePlayer } from '../context/PlayerContext';
 import type { Playlist, PlaylistImportResponse } from '../types/music';
-import { formatTime } from '../utils/youtube';
+import { formatTime } from '../utils/links';
 import { Artwork } from '../components/Artwork';
 import { TrackRow } from '../components/TrackRow';
 
@@ -17,8 +17,8 @@ export function PlaylistDetailView({ playlistId, onBack, onSavedPlaylist }: Play
   const { playlists, likedTracks, playTrack, createPlaylist, removeTrackFromPlaylist, deletePlaylist, showToast } =
     usePlayer();
 
-  const isRemoteYouTube = playlistId.startsWith('yt:');
-  const remoteListId = isRemoteYouTube ? playlistId.slice(3) : '';
+  const isRemotePlaylist = playlistId.startsWith('yt:');
+  const remoteListId = isRemotePlaylist ? playlistId.slice(3) : '';
   const isLikedView = playlistId === 'liked';
   const curated = CURATED_PLAYLISTS.find((p) => p.id === playlistId);
   const custom = playlists.find((p) => p.id === playlistId);
@@ -29,7 +29,7 @@ export function PlaylistDetailView({ playlistId, onBack, onSavedPlaylist }: Play
   const [savedFlag, setSavedFlag] = useState(false);
 
   useEffect(() => {
-    if (!isRemoteYouTube || !remoteListId) {
+    if (!isRemotePlaylist || !remoteListId) {
       setRemotePlaylist(null);
       setRemoteError(null);
       return;
@@ -39,40 +39,40 @@ export function PlaylistDetailView({ playlistId, onBack, onSavedPlaylist }: Play
     setRemoteError(null);
     setSavedFlag(false);
 
-    fetch(`/api/youtube/playlist?list=${encodeURIComponent(remoteListId)}`, { signal: ctrl.signal })
+    fetch(`/api/music/playlist?list=${encodeURIComponent(remoteListId)}`, { signal: ctrl.signal })
       .then((r) => r.json())
       .then((data: PlaylistImportResponse) => {
         if (data.tracks && data.tracks.length > 0) {
           setRemotePlaylist({
             id: playlistId,
-            name: data.title || 'YouTube Playlist',
-            description: `Public YouTube playlist by ${data.author || 'YouTube'}.`,
+            name: data.title || 'Playlist',
+            description: `Public playlist by ${data.author || 'Unknown'}.`,
             coverUrl: data.tracks[0]?.thumbnail,
             tracks: data.tracks.map((t) => ({ ...t, source: 'imported' as const })),
             createdAt: Date.now(),
             isSystem: true,
           });
         } else {
-          setRemoteError(data.message || 'This YouTube playlist could not be loaded or may be private.');
+          setRemoteError(data.message || 'This playlist could not be loaded or may be private.');
         }
       })
       .catch(() => {
-        setRemoteError('Unable to reach YouTube to load this playlist right now.');
+        setRemoteError('Unable to load this playlist right now.');
       })
       .finally(() => {
         setRemoteLoading(false);
       });
 
     return () => ctrl.abort();
-  }, [isRemoteYouTube, remoteListId, playlistId]);
+  }, [isRemotePlaylist, remoteListId, playlistId]);
 
-  const playlist: Playlist | null = isRemoteYouTube
+  const playlist: Playlist | null = isRemotePlaylist
     ? remotePlaylist
     : isLikedView
       ? {
           id: 'liked',
           name: 'Liked Tracks',
-          description: 'Songs and YouTube videos you saved for quick replay.',
+          description: 'Songs you saved for quick replay.',
           tracks: likedTracks,
           createdAt: 0,
           isSystem: true,
@@ -92,7 +92,7 @@ export function PlaylistDetailView({ playlistId, onBack, onSavedPlaylist }: Play
         </button>
         <div className="flex items-center gap-3 py-12 text-sm text-[#A0A4AD]">
           <Loader2 size={20} className="animate-spin text-[#1ED760]" />
-          <span>Loading playlist tracks from YouTube...</span>
+          <span>Loading playlist tracks...</span>
         </div>
       </div>
     );
@@ -169,8 +169,8 @@ export function PlaylistDetailView({ playlistId, onBack, onSavedPlaylist }: Play
 
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-[#1ED760] mb-1">
-            {isRemoteYouTube
-              ? 'YouTube Playlist'
+            {isRemotePlaylist
+              ? 'Playlist'
               : isLikedView
                 ? 'Saved Collection'
                 : playlist.isSystem
@@ -190,7 +190,7 @@ export function PlaylistDetailView({ playlistId, onBack, onSavedPlaylist }: Play
             {totalSeconds > 0 && (
               <>
                 <span aria-hidden="true" className="mx-1.5 text-white/25">
-                  ·
+                  Â·
                 </span>
                 <span>{formatTime(totalSeconds)}</span>
               </>
@@ -217,7 +217,7 @@ export function PlaylistDetailView({ playlistId, onBack, onSavedPlaylist }: Play
               <span>Shuffle</span>
             </button>
 
-            {isRemoteYouTube && (
+            {isRemotePlaylist && (
               <button
                 type="button"
                 onClick={handleSaveToLibrary}
@@ -275,3 +275,6 @@ export function PlaylistDetailView({ playlistId, onBack, onSavedPlaylist }: Play
     </div>
   );
 }
+
+
+

@@ -1,4 +1,4 @@
-import { Heart, Link2, ListMusic, Plus } from 'lucide-react';
+﻿import { Heart, Link2, ListMusic, Plus } from 'lucide-react';
 import { CURATED_PLAYLISTS } from '../data/catalog';
 import { usePlayer } from '../context/PlayerContext';
 import { Artwork } from '../components/Artwork';
@@ -19,7 +19,7 @@ export function LibraryView({ onOpenPlaylist, onOpenCreatePlaylist }: LibraryVie
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">Your Library</h1>
           <p className="text-sm text-[#9CA3AF] mt-1">
-            Saved locally in your browser. Import any public YouTube playlist or create your own mixes.
+            Saved locally in your browser. Import any public playlist or create your own mixes.
           </p>
         </div>
 
@@ -30,7 +30,7 @@ export function LibraryView({ onOpenPlaylist, onOpenCreatePlaylist }: LibraryVie
             className="h-10 px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-sm font-medium text-white flex items-center gap-2 cursor-pointer whitespace-nowrap"
           >
             <Link2 size={15} />
-            <span>Import YouTube</span>
+            <span>Import Link</span>
           </button>
           <button
             type="button"
@@ -92,7 +92,7 @@ export function LibraryView({ onOpenPlaylist, onOpenCreatePlaylist }: LibraryVie
                   {pl.description && (
                     <>
                       <span aria-hidden="true" className="mx-1.5 text-white/25">
-                        ·
+                        Â·
                       </span>
                       <span>{pl.description}</span>
                     </>
@@ -116,7 +116,7 @@ export function LibraryView({ onOpenPlaylist, onOpenCreatePlaylist }: LibraryVie
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
                   <span>Curated</span>
                   <span aria-hidden="true" className="mx-1.5 text-white/25">
-                    ·
+                    Â·
                   </span>
                   <span className="font-mono-num">{pl.tracks.length} tracks</span>
                 </p>
@@ -152,3 +152,4 @@ export function LibraryView({ onOpenPlaylist, onOpenCreatePlaylist }: LibraryVie
     </div>
   );
 }
+

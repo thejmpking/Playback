@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import {
   Compass,
   Heart,
   Home,
   Library,
-  Link2,
   ListMusic,
   PanelLeftClose,
   PanelLeftOpen,
@@ -141,7 +140,7 @@ export function Sidebar({
   onNavigate,
   onOpenCreatePlaylist,
 }: SidebarProps) {
-  const { setIsAddModalOpen, playlists, likedTracks } = usePlayer();
+  const { playlists, likedTracks } = usePlayer();
 
   const navItems: Array<{
     id: string;
@@ -281,7 +280,7 @@ export function Sidebar({
               </>
             )}
             <RailTooltip
-              text={badge !== undefined ? `${label} · ${badge}` : label}
+              text={badge !== undefined ? `${label} Â· ${badge}` : label}
               show={!expanded}
             />
           </button>
@@ -291,20 +290,7 @@ export function Sidebar({
       {/* Hairline Divider */}
       <div className={`my-3 h-px bg-white/[0.07] shrink-0 ${expanded ? 'w-full' : 'w-7'}`} />
 
-      {/* Quick Action: Import YouTube URL */}
       <div className={`flex flex-col gap-1 w-full shrink-0 ${expanded ? '' : 'items-center'}`}>
-        <button
-          type="button"
-          onClick={() => setIsAddModalOpen(true)}
-          aria-label="Play YouTube URL"
-          className={`group relative h-10 rounded-xl flex items-center text-[#868B96] hover:text-[#1ED760] hover:bg-[#1ED760]/[0.09] transition-colors cursor-pointer ${
-            expanded ? 'w-full px-3 gap-3 justify-start' : 'w-11 justify-center'
-          }`}
-        >
-          <Link2 size={18} strokeWidth={1.85} className="shrink-0" />
-          {expanded && <span className="text-[13px] font-medium truncate">Import URL</span>}
-          <RailTooltip text="Play or import YouTube URL" show={!expanded} />
-        </button>
 
         <button
           type="button"
@@ -393,7 +379,7 @@ export function Sidebar({
                   </p>
                 </div>
               )}
-              <RailTooltip text={`${pl.name} · ${pl.count} tracks`} show={!expanded} />
+              <RailTooltip text={`${pl.name} Â· ${pl.count} tracks`} show={!expanded} />
             </button>
           );
         })}
@@ -414,3 +400,7 @@ export function Sidebar({
     </aside>
   );
 }
+
+
+
+

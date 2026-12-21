@@ -1,4 +1,4 @@
-import express, { type Request, type Response } from 'express';
+﻿import express, { type Request, type Response } from 'express';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -25,10 +25,10 @@ interface ApiTrack {
   durationSeconds: number;
   thumbnail: string;
   views?: string;
-  source: 'youtube';
+  source: 'remote';
 }
 
-// Lightweight in-memory TTL cache to reduce redundant YouTube lookups
+// Lightweight in-memory TTL cache to reduce redundant lookups
 interface CacheEntry<T> {
   data: T;
   expiresAt: number;
@@ -60,21 +60,21 @@ function cleanMetadata(rawTitle: string, channelName: string): { title: string; 
     /\s*\((official\s*(music\s*)?video|official\s*audio|lyric\s*video|lyrics|visualizer|hd|4k|hq|mv|audio|explicit|clean|remastered(\s*\d{4})?|full\s*album|prod\.?[^)]*)\)/gi,
     /\s*\[(official\s*(music\s*)?video|official\s*audio|lyric\s*video|lyrics|visualizer|hd|4k|hq|mv|audio|explicit|clean|remastered(\s*\d{4})?|prod\.?[^\]]*)\]/gi,
     /\s*\|\s*(official\s*(music\s*)?video|official\s*audio|colors|npr music.*|tiny desk.*)/gi,
-    /\s*ã€[^ã€‘]*ã€‘/g,
+    /\s*Ã£â‚¬Â[^Ã£â‚¬â€˜]*Ã£â‚¬â€˜/g,
   ];
   let cleaned = rawTitle.trim();
   for (const rx of noisePatterns) {
     cleaned = cleaned.replace(rx, '');
   }
-  cleaned = cleaned.replace(/\s+/g, ' ').replace(/\s*[-â€“â€”|]+\s*$/, '').trim();
+  cleaned = cleaned.replace(/\s+/g, ' ').replace(/\s*[-Ã¢â‚¬â€œÃ¢â‚¬â€|]+\s*$/, '').trim();
   const cleanChannel =
     channelName
       .replace(/\s*-\s*Topic$/i, '')
       .replace(/VEVO$/i, '')
       .replace(/\s*Official$/i, '')
-      .trim() || 'YouTube Audio';
+      .trim() || 'Unknown Artist';
 
-  const splitMatch = cleaned.match(/^(.+?)\s+[-â€“â€”]\s+(.+)$/);
+  const splitMatch = cleaned.match(/^(.+?)\s+[-Ã¢â‚¬â€œÃ¢â‚¬â€]\s+(.+)$/);
   if (splitMatch && splitMatch[1].length <= 48 && splitMatch[2].length >= 2) {
     return { artist: splitMatch[1].trim(), title: splitMatch[2].trim() };
   }
@@ -186,7 +186,7 @@ const YT_HEADERS = {
   'Accept-Language': 'en-US,en;q=0.9',
 };
 
-async function fetchYouTubeSearch(query: string, limit: number): Promise<ApiTrack[]> {
+async function fetchMusicSearch(query: string, limit: number): Promise<ApiTrack[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 24);
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgIQAQ%253D%253D`;
   const resp = await fetch(url, {
@@ -194,12 +194,12 @@ async function fetchYouTubeSearch(query: string, limit: number): Promise<ApiTrac
     signal: AbortSignal.timeout(8000),
   });
   if (!resp.ok) {
-    throw new Error(`YouTube search responded with ${resp.status}`);
+    throw new Error(`Music search responded with ${resp.status}`);
   }
   const html = await resp.text();
   const data = extractYtInitialData(html);
   if (!data) {
-    throw new Error('Could not parse YouTube search payload');
+    throw new Error('Could not parse music search payload');
   }
 
   const renderers: Record<string, unknown>[] = [];
@@ -238,7 +238,7 @@ async function fetchYouTubeSearch(query: string, limit: number): Promise<ApiTrac
       durationSeconds,
       thumbnail: sanitizeThumb(bestThumb, id),
       views: views || undefined,
-      source: 'youtube',
+      source: 'remote',
     });
 
     if (tracks.length >= safeLimit) break;
@@ -256,8 +256,8 @@ app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ ok: true });
 });
 
-// Live YouTube music search
-app.get('/api/youtube/search', async (req: Request, res: Response) => {
+// Live music search
+app.get('/api/music/search', async (req: Request, res: Response) => {
   const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   if (!rawQuery) {
     res.status(400).json({ error: 'Search query is required', tracks: [], source: 'fallback' });
@@ -268,32 +268,32 @@ app.get('/api/youtube/search', async (req: Request, res: Response) => {
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 24) : 16;
 
   const cacheKey = `search:${query.toLowerCase()}:${limit}`;
-  const cached = getCached<{ tracks: ApiTrack[]; source: 'youtube' }>(cacheKey);
+  const cached = getCached<{ tracks: ApiTrack[]; source: 'remote' }>(cacheKey);
   if (cached) {
     res.json(cached);
     return;
   }
 
   try {
-    const tracks = await fetchYouTubeSearch(query, limit);
-    const payload = { tracks, source: 'youtube' as const };
+    const tracks = await fetchMusicSearch(query, limit);
+    const payload = { tracks, source: 'remote' as const };
     if (tracks.length > 0) setCached(cacheKey, payload);
     res.json(payload);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unable to reach YouTube search right now.';
+    const message = err instanceof Error ? err.message : 'Unable to reach music search right now.';
     res.status(200).json({
       tracks: [],
       source: 'fallback',
-      message: `${message} You can still paste any YouTube video or playlist link directly.`,
+      message: `${message} You can still paste a video or playlist link directly.`,
     });
   }
 });
 
-// Fetch verified YouTube track info by 11-char videoId (via oEmbed)
-app.get('/api/youtube/info', async (req: Request, res: Response) => {
+// Fetch verified track info by video ID
+app.get('/api/music/info', async (req: Request, res: Response) => {
   const videoId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
   if (!VIDEO_ID_REGEX.test(videoId)) {
-    res.status(400).json({ error: 'Invalid YouTube video ID.' });
+    res.status(400).json({ error: 'Invalid video ID.' });
     return;
   }
 
@@ -316,8 +316,8 @@ app.get('/api/youtube/info', async (req: Request, res: Response) => {
       author_name?: string;
       thumbnail_url?: string;
     };
-    const rawTitle = typeof json.title === 'string' && json.title.trim() ? json.title.trim() : 'YouTube Track';
-    const channelName = typeof json.author_name === 'string' ? json.author_name.trim() : 'YouTube';
+    const rawTitle = typeof json.title === 'string' && json.title.trim() ? json.title.trim() : 'Track';
+    const channelName = typeof json.author_name === 'string' ? json.author_name.trim() : 'Unknown';
     const { title, artist } = cleanMetadata(rawTitle, channelName);
 
     const track: ApiTrack = {
@@ -328,33 +328,33 @@ app.get('/api/youtube/info', async (req: Request, res: Response) => {
       duration: '0:00',
       durationSeconds: 0,
       thumbnail: sanitizeThumb(json.thumbnail_url, videoId),
-      source: 'youtube',
+      source: 'remote',
     };
     const payload = { track };
     setCached(cacheKey, payload);
     res.json(payload);
   } catch {
-    // Graceful fallback with valid YouTube thumbnail so playback can still start immediately
+    // Graceful fallback with valid thumbnail so playback can still start immediately
     res.json({
       track: {
         id: videoId,
-        title: `YouTube Track (${videoId})`,
-        rawTitle: `YouTube Track (${videoId})`,
-        artist: 'YouTube Audio',
+        title: `Track (${videoId})`,
+        rawTitle: `Track (${videoId})`,
+        artist: 'Unknown Artist',
         duration: '0:00',
         durationSeconds: 0,
         thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-        source: 'youtube',
+        source: 'remote',
       },
     });
   }
 });
 
-// Import public YouTube playlist tracks by playlist ID
-app.get('/api/youtube/playlist', async (req: Request, res: Response) => {
+// Import public playlist tracks by playlist ID
+app.get('/api/music/playlist', async (req: Request, res: Response) => {
   const listId = typeof req.query.list === 'string' ? req.query.list.trim() : '';
   if (!PLAYLIST_ID_REGEX.test(listId)) {
-    res.status(400).json({ error: 'Invalid YouTube playlist ID.' });
+    res.status(400).json({ error: 'Invalid playlist ID.' });
     return;
   }
 
@@ -377,13 +377,13 @@ app.get('/api/youtube/playlist', async (req: Request, res: Response) => {
     const html = await resp.text();
     const data = extractYtInitialData(html);
     if (!data) {
-      throw new Error('Could not parse YouTube playlist data');
+      throw new Error('Could not parse playlist data');
     }
 
     const meta = (data.metadata as Record<string, unknown> | undefined)?.playlistMetadataRenderer as
       | Record<string, unknown>
       | undefined;
-    const title = (typeof meta?.title === 'string' && meta.title.trim()) || 'Imported YouTube Playlist';
+    const title = (typeof meta?.title === 'string' && meta.title.trim()) || 'Imported Playlist';
 
     const renderers: Record<string, unknown>[] = [];
     collectObjectsByKey(data, 'playlistVideoRenderer', renderers, 50);
@@ -409,16 +409,16 @@ app.get('/api/youtube/playlist', async (req: Request, res: Response) => {
         duration,
         durationSeconds,
         thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
-        source: 'youtube',
+        source: 'remote',
       });
     }
 
     const payload = {
       playlistId: listId,
       title,
-      author: tracks[0]?.artist || 'YouTube',
+      author: tracks[0]?.artist || 'Unknown',
       tracks,
-      source: 'youtube' as const,
+      source: 'remote' as const,
     };
     if (tracks.length > 0) setCached(cacheKey, payload);
     res.json(payload);
@@ -426,15 +426,15 @@ app.get('/api/youtube/playlist', async (req: Request, res: Response) => {
     res.status(200).json({
       playlistId: listId,
       title: 'Playlist Import Unavailable',
-      author: 'YouTube',
+      author: 'Unknown',
       tracks: [],
       source: 'fallback',
-      message: err instanceof Error ? err.message : 'Unable to load playlist from YouTube right now.',
+      message: err instanceof Error ? err.message : 'Unable to load playlist right now.',
     });
   }
 });
 
-// Trending music videos on YouTube by category
+// Trending music by category
 const TRENDING_CATEGORY_QUERIES: Record<string, string> = {
   all: 'top trending music official audio 2026',
   pop: 'top pop songs hits official audio 2026',
@@ -446,14 +446,14 @@ const TRENDING_CATEGORY_QUERIES: Record<string, string> = {
   southindian: 'latest south indian tamil telugu malayalam kannada hit songs official audio',
 };
 
-app.get('/api/youtube/trending', async (req: Request, res: Response) => {
+app.get('/api/music/trending', async (req: Request, res: Response) => {
   const rawCat = typeof req.query.category === 'string' ? req.query.category.toLowerCase().trim() : 'all';
   const category = rawCat in TRENDING_CATEGORY_QUERIES ? rawCat : 'all';
   const rawLimit = typeof req.query.limit === 'string' ? Number.parseInt(req.query.limit, 10) : 10;
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 24) : 10;
 
   const cacheKey = `trending:${category}:${limit}`;
-  const cached = getCached<{ tracks: ApiTrack[]; category: string; source: 'youtube' }>(cacheKey);
+  const cached = getCached<{ tracks: ApiTrack[]; category: string; source: 'remote' }>(cacheKey);
   if (cached) {
     res.json(cached);
     return;
@@ -461,7 +461,7 @@ app.get('/api/youtube/trending', async (req: Request, res: Response) => {
 
   try {
     const query = TRENDING_CATEGORY_QUERIES[category];
-    const rawTracks = await fetchYouTubeSearch(query, Math.min(limit + 6, 24));
+    const rawTracks = await fetchMusicSearch(query, Math.min(limit + 6, 24));
     // Prefer normal song-length videos when available, keeping live streams for lofi
     const filtered =
       category === 'lofi'
@@ -469,7 +469,7 @@ app.get('/api/youtube/trending', async (req: Request, res: Response) => {
         : rawTracks.filter((t) => t.durationSeconds === 0 || (t.durationSeconds >= 75 && t.durationSeconds <= 660)).slice(0, limit);
     const tracks = filtered.length >= 4 ? filtered : rawTracks.slice(0, limit);
 
-    const payload = { tracks, category, source: 'youtube' as const };
+    const payload = { tracks, category, source: 'remote' as const };
     if (tracks.length > 0) setCached(cacheKey, payload);
     res.json(payload);
   } catch {
@@ -477,7 +477,7 @@ app.get('/api/youtube/trending', async (req: Request, res: Response) => {
   }
 });
 
-// Live YouTube public playlist search
+// Live public playlist search
 interface ApiPlaylistSummary {
   playlistId: string;
   title: string;
@@ -487,27 +487,27 @@ interface ApiPlaylistSummary {
   firstVideoId?: string;
 }
 
-app.get('/api/youtube/playlists', async (req: Request, res: Response) => {
+app.get('/api/music/playlists', async (req: Request, res: Response) => {
   const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const query = (rawQuery || 'best music playlist 2026').slice(0, 120);
   const rawLimit = typeof req.query.limit === 'string' ? Number.parseInt(req.query.limit, 10) : 10;
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 20) : 10;
 
   const cacheKey = `playlists:${query.toLowerCase()}:${limit}`;
-  const cached = getCached<{ playlists: ApiPlaylistSummary[]; source: 'youtube' }>(cacheKey);
+  const cached = getCached<{ playlists: ApiPlaylistSummary[]; source: 'remote' }>(cacheKey);
   if (cached) {
     res.json(cached);
     return;
   }
 
   try {
-    // sp=EgIQAw%253D%253D filters YouTube search results strictly to Playlists
+    // sp=EgIQAw%253D%253D filters search results strictly to playlists
     const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgIQAw%253D%253D`;
     const resp = await fetch(url, {
       headers: YT_HEADERS,
       signal: AbortSignal.timeout(8000),
     });
-    if (!resp.ok) throw new Error(`YouTube playlist search failed (${resp.status})`);
+    if (!resp.ok) throw new Error(`Playlist search failed (${resp.status})`);
     const html = await resp.text();
     const data = extractYtInitialData(html);
     if (!data) throw new Error('Unable to parse playlist search payload');
@@ -515,7 +515,7 @@ app.get('/api/youtube/playlists', async (req: Request, res: Response) => {
     const playlists: ApiPlaylistSummary[] = [];
     const seen = new Set<string>();
 
-    // Modern YouTube uses lockupViewModel for playlists, older uses playlistRenderer
+    // Modern player page uses lockupViewModel for playlists, older uses playlistRenderer
     const legacyRenderers: Record<string, unknown>[] = [];
     collectObjectsByKey(data, 'playlistRenderer', legacyRenderers, limit * 2);
 
@@ -524,7 +524,7 @@ app.get('/api/youtube/playlists', async (req: Request, res: Response) => {
       if (!PLAYLIST_ID_REGEX.test(playlistId) || seen.has(playlistId)) continue;
       const title = readText(p.title);
       if (!title) continue;
-      const author = readText(p.longBylineText) || readText(p.shortBylineText) || 'YouTube';
+      const author = readText(p.longBylineText) || readText(p.shortBylineText) || 'Unknown';
       const trackCount = readText(p.videoCountText) || (typeof p.videoCount === 'string' ? `${p.videoCount} videos` : 'Playlist');
       const thumbArr = (p.thumbnails as Array<{ thumbnails?: Array<{ url?: string }> }> | undefined)?.[0]?.thumbnails;
       const rawThumb = Array.isArray(thumbArr) && thumbArr.length > 0 ? thumbArr[thumbArr.length - 1]?.url : undefined;
@@ -536,7 +536,7 @@ app.get('/api/youtube/playlists', async (req: Request, res: Response) => {
       playlists.push({
         playlistId,
         title,
-        author: author.replace(/\s*Â·\s*Playlist.*$/i, '').trim() || 'YouTube',
+        author: author.replace(/\s*Ã‚Â·\s*Playlist.*$/i, '').trim() || 'Unknown',
         trackCount,
         thumbnail: rawThumb ? sanitizeThumb(rawThumb, firstVideoId || '') : firstVideoId ? `https://i.ytimg.com/vi/${firstVideoId}/hqdefault.jpg` : '',
         firstVideoId: firstVideoId && VIDEO_ID_REGEX.test(firstVideoId) ? firstVideoId : undefined,
@@ -562,7 +562,7 @@ app.get('/api/youtube/playlists', async (req: Request, res: Response) => {
 
         // Grab author & count text safely from metadata rows
         const metaRows = ((meta?.metadata as Record<string, unknown> | undefined)?.contentMetadataViewModel as Record<string, unknown> | undefined)?.metadataRows;
-        let author = 'YouTube';
+        let author = 'Unknown';
         if (Array.isArray(metaRows) && metaRows[0]) {
           const parts = (metaRows[0] as { metadataParts?: Array<{ text?: { content?: string } }> }).metadataParts;
           const first = parts?.[0]?.text?.content;
@@ -596,7 +596,7 @@ app.get('/api/youtube/playlists', async (req: Request, res: Response) => {
       }
     }
 
-    const payload = { playlists: playlists.filter((p) => p.thumbnail || p.firstVideoId), source: 'youtube' as const };
+    const payload = { playlists: playlists.filter((p) => p.thumbnail || p.firstVideoId), source: 'remote' as const };
     if (payload.playlists.length > 0) setCached(cacheKey, payload);
     res.json(payload);
   } catch {
@@ -604,8 +604,8 @@ app.get('/api/youtube/playlists', async (req: Request, res: Response) => {
   }
 });
 
-// Live YouTube search autocomplete suggestions
-app.get('/api/youtube/suggestions', async (req: Request, res: Response) => {
+// Live search autocomplete suggestions
+app.get('/api/music/suggestions', async (req: Request, res: Response) => {
   const rawQuery = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   if (!rawQuery || rawQuery.length < 2) {
     res.json({ suggestions: [] });
@@ -642,7 +642,7 @@ app.get('/api/youtube/suggestions', async (req: Request, res: Response) => {
 });
 
 // Smart auto-play radio lookup for continuous music playback
-app.get('/api/youtube/related', async (req: Request, res: Response) => {
+app.get('/api/music/related', async (req: Request, res: Response) => {
   const excludeId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
   const artist = typeof req.query.artist === 'string' ? req.query.artist.trim().slice(0, 60) : '';
   const title = typeof req.query.title === 'string' ? req.query.title.trim().slice(0, 60) : '';
@@ -653,11 +653,11 @@ app.get('/api/youtube/related', async (req: Request, res: Response) => {
   try {
     let tracks = getCached<ApiTrack[]>(cacheKey);
     if (!tracks) {
-      tracks = await fetchYouTubeSearch(seedQuery, 12);
+      tracks = await fetchMusicSearch(seedQuery, 12);
       if (tracks.length > 0) setCached(cacheKey, tracks);
     }
     const filtered = tracks.filter((t) => t.id !== excludeId && t.durationSeconds >= 60 && t.durationSeconds <= 900);
-    res.json({ tracks: filtered.length > 0 ? filtered : tracks.filter((t) => t.id !== excludeId), source: 'youtube' });
+    res.json({ tracks: filtered.length > 0 ? filtered : tracks.filter((t) => t.id !== excludeId), source: 'remote' });
   } catch {
     res.json({ tracks: [], source: 'fallback' });
   }
@@ -786,8 +786,8 @@ app.get('/api/lyrics', async (req: Request, res: Response) => {
   }
 });
 
-// Artist / channel profile aggregation via live YouTube search
-app.get('/api/youtube/artist', async (req: Request, res: Response) => {
+// Artist / channel profile aggregation via live search
+app.get('/api/music/artist', async (req: Request, res: Response) => {
   const rawName = typeof req.query.name === 'string' ? req.query.name.trim() : '';
   if (!rawName) {
     res.status(400).json({ error: 'Artist name is required' });
@@ -800,7 +800,7 @@ app.get('/api/youtube/artist', async (req: Request, res: Response) => {
     banner: string;
     tracks: ApiTrack[];
     playlists: ApiPlaylistSummary[];
-    source: 'youtube';
+    source: 'remote';
   }>(cacheKey);
   if (cached) {
     res.json(cached);
@@ -809,7 +809,7 @@ app.get('/api/youtube/artist', async (req: Request, res: Response) => {
 
   try {
     const [tracks, playlistsRes] = await Promise.all([
-      fetchYouTubeSearch(`${name} official audio songs`, 16),
+      fetchMusicSearch(`${name} official audio songs`, 16),
       (async (): Promise<ApiPlaylistSummary[]> => {
         try {
           const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} playlist mix`)}&sp=EgIQAw%253D%253D`;
@@ -862,7 +862,7 @@ app.get('/api/youtube/artist', async (req: Request, res: Response) => {
       banner: tracks[0]?.thumbnail || playlistsRes[0]?.thumbnail || '',
       tracks,
       playlists: playlistsRes,
-      source: 'youtube' as const,
+      source: 'remote' as const,
     };
     if (tracks.length > 0) setCached(cacheKey, payload);
     res.json(payload);
@@ -927,4 +927,6 @@ if (!process.env.VERCEL) {
 }
 
 export default app;
+
+
 

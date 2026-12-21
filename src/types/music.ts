@@ -1,14 +1,14 @@
-export interface Track {
-  id: string; // YouTube 11-char videoId
+﻿export interface Track {
+  id: string; // video id
   title: string; // Cleaned track title
-  rawTitle?: string; // Original YouTube title
+  rawTitle?: string; // Original source title
   artist: string; // Cleaned artist or channel name
   duration: string; // Formatted e.g. "3:42"
   durationSeconds: number;
   thumbnail: string;
   views?: string;
   addedAt?: number;
-  source?: 'curated' | 'youtube' | 'imported';
+  source?: 'curated' | 'remote' | 'imported';
 }
 
 export interface Playlist {
@@ -27,7 +27,7 @@ export type SleepTimerOption = 0 | 15 | 30 | 45 | 60 | -1; // -1 = end of curren
 
 export interface SearchResponse {
   tracks: Track[];
-  source: 'youtube' | 'fallback';
+  source: 'remote' | 'fallback';
   message?: string;
 }
 
@@ -36,11 +36,11 @@ export interface PlaylistImportResponse {
   title: string;
   author: string;
   tracks: Track[];
-  source: 'youtube' | 'fallback';
+  source: 'remote' | 'fallback';
   message?: string;
 }
 
-export interface YouTubePlaylistSummary {
+export interface PlaylistSummary {
   playlistId: string;
   title: string;
   author: string;
@@ -65,6 +65,7 @@ export interface ArtistProfileResponse {
   name: string;
   banner: string;
   tracks: Track[];
-  playlists: YouTubePlaylistSummary[];
-  source: 'youtube' | 'fallback';
+  playlists: PlaylistSummary[];
+  source: 'remote' | 'fallback';
 }
+

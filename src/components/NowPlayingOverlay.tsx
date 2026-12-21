@@ -26,7 +26,7 @@ import { useRef } from 'react';
 import { usePlaybackProgress, usePlayer } from '../context/PlayerContext';
 import { useArtworkPalette } from '../hooks/useArtworkPalette';
 import type { SleepTimerOption } from '../types/music';
-import { formatTime, safeThumbnailUrl } from '../utils/youtube';
+import { formatTime, safeThumbnailUrl } from '../utils/links';
 import { Artwork } from './Artwork';
 import { LyricsPanel } from './LyricsPanel';
 
@@ -351,7 +351,7 @@ export function NowPlayingOverlay() {
                   <p>No more tracks queued.</p>
                   <p className="text-xs text-[#6B7280] mt-1">
                     {autoPlayRadio
-                      ? 'Auto-play will queue similar YouTube music automatically.'
+                      ? 'Auto-play will queue similar music automatically.'
                       : 'Enable Auto-play to keep music going.'}
                   </p>
                 </div>
@@ -675,7 +675,7 @@ export function NowPlayingOverlay() {
               {isRadioLoading && (
                 <div className="flex items-center gap-2 px-3 py-2.5 text-xs text-[#1ED760]">
                   <Loader2 size={14} className="animate-spin" />
-                  <span>Finding similar music on YouTube...</span>
+                  <span>Finding similar music...</span>
                 </div>
               )}
               {upcoming.length === 0 ? (
@@ -684,7 +684,7 @@ export function NowPlayingOverlay() {
                   <p className="text-white/90 font-medium">Queue ends after this track</p>
                   <p className="text-xs text-[#8A8F9B] mt-1">
                     {autoPlayRadio
-                      ? 'Auto-play will automatically pick related YouTube tracks next.'
+                      ? 'Auto-play will automatically pick related tracks next.'
                       : 'Turn on Auto-play for continuous music.'}
                   </p>
                 </div>
@@ -712,4 +712,6 @@ export function NowPlayingOverlay() {
     </div>
   );
 }
+
+
 

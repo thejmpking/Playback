@@ -1,10 +1,10 @@
-export const VIDEO_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
+﻿export const VIDEO_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 export const PLAYLIST_ID_REGEX = /^[a-zA-Z0-9_-]{10,64}$/;
 
 /**
- * Extracts a YouTube video ID from a URL or raw 11-character ID.
+ * Extracts a video ID from a URL or raw 11-character ID.
  */
-export function extractYouTubeVideoId(input: string): string | null {
+export function extractVideoId(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
 
@@ -39,9 +39,9 @@ export function extractYouTubeVideoId(input: string): string | null {
 }
 
 /**
- * Extracts a YouTube playlist ID from a URL if present.
+ * Extracts a playlist ID from a URL if present.
  */
-export function extractYouTubePlaylistId(input: string): string | null {
+export function extractPlaylistId(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
 
@@ -63,30 +63,30 @@ export function extractYouTubePlaylistId(input: string): string | null {
 }
 
 /**
- * Parses raw YouTube video titles into clean artist + track title metadata.
+ * Parses raw video titles into clean artist + track title metadata.
  */
 export function cleanTrackMetadata(rawTitle: string, channelName: string): { title: string; artist: string } {
   const noisePatterns = [
     /\s*\((official\s*(music\s*)?video|official\s*audio|lyric\s*video|lyrics|visualizer|hd|4k|hq|mv|audio|explicit|clean|remastered(\s*\d{4})?|full\s*album|prod\.?[^)]*)\)/gi,
     /\s*\[(official\s*(music\s*)?video|official\s*audio|lyric\s*video|lyrics|visualizer|hd|4k|hq|mv|audio|explicit|clean|remastered(\s*\d{4})?|prod\.?[^\]]*)\]/gi,
     /\s*\|\s*(official\s*(music\s*)?video|official\s*audio|colors|npr music.*|tiny desk.*)/gi,
-    /\s*【[^】]*】/g,
+    /\s*ã€[^ã€‘]*ã€‘/g,
   ];
 
   let cleaned = rawTitle.trim();
   for (const rx of noisePatterns) {
     cleaned = cleaned.replace(rx, '');
   }
-  cleaned = cleaned.replace(/\s+/g, ' ').replace(/\s*[-–—|]+\s*$/, '').trim();
+  cleaned = cleaned.replace(/\s+/g, ' ').replace(/\s*[-â€“â€”|]+\s*$/, '').trim();
 
   const cleanChannel = channelName
     .replace(/\s*-\s*Topic$/i, '')
     .replace(/VEVO$/i, '')
     .replace(/\s*Official$/i, '')
-    .trim() || 'YouTube Audio';
+    .trim() || 'Unknown Artist';
 
   // Split "Artist - Title" if present
-  const splitMatch = cleaned.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  const splitMatch = cleaned.match(/^(.+?)\s+[-â€“â€”]\s+(.+)$/);
   if (splitMatch && splitMatch[1].length <= 48 && splitMatch[2].length >= 2) {
     return {
       artist: splitMatch[1].trim(),
@@ -134,7 +134,7 @@ export function safeThumbnailUrl(url: string | undefined, videoId: string): stri
         return url;
       }
     } catch {
-      // fall through to deterministic YouTube thumbnail
+      // fall through to deterministic thumbnail
     }
   }
   if (VIDEO_ID_REGEX.test(videoId)) {
@@ -143,8 +143,10 @@ export function safeThumbnailUrl(url: string | undefined, videoId: string): stri
   return '';
 }
 
-export function looksLikeYouTubeInput(input: string): boolean {
+export function looksLikeLinkInput(input: string): boolean {
   const t = input.trim();
-  if (extractYouTubeVideoId(t) || extractYouTubePlaylistId(t)) return true;
+  if (extractVideoId(t) || extractPlaylistId(t)) return true;
   return /(?:youtube\.com|youtu\.be|music\.youtube\.com)/i.test(t);
 }
+
+

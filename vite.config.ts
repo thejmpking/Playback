@@ -1,4 +1,4 @@
-import tailwindcss from '@tailwindcss/vite';
+﻿import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
@@ -15,9 +15,9 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'Zloop - YouTube Music Player',
+          name: 'Zloop - Music Player',
           short_name: 'Zloop',
-          description: 'Modern desktop and mobile music player that streams YouTube videos as continuous music with synced lyrics and smart playlists.',
+          description: 'Modern desktop and mobile music player that streams online videos as continuous music with synced lyrics and smart playlists.',
           theme_color: '#060708',
           background_color: '#050607',
           display: 'standalone',
@@ -105,3 +105,4 @@ export default defineConfig(() => {
     },
   };
 });
+

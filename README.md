@@ -1,6 +1,6 @@
-# Zloop
+﻿# Zloop
 
-A modern desktop and mobile-first music player that streams YouTube videos as continuous music with smart queue radio, playlists, and audio-first playback.
+A modern desktop and mobile-first music player that streams online videos as continuous music with smart queue radio, playlists, and audio-first playback.
 
 ## Run Locally
 

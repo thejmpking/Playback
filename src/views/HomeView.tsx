@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Headphones, Heart, Play, RefreshCw } from 'lucide-react';
 import { CURATED_PLAYLISTS, CURATED_TRACKS, HERO_BANNER_IMAGE } from '../data/catalog';
 import { usePlayer } from '../context/PlayerContext';
-import type { Playlist, Track, YouTubePlaylistSummary } from '../types/music';
+import type { Playlist, Track, PlaylistSummary } from '../types/music';
 import { Artwork } from '../components/Artwork';
 import { EqualizerBars } from '../components/EqualizerBars';
 import { TrackRow } from '../components/TrackRow';
@@ -116,13 +116,13 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
   const [trendingTracks, setTrendingTracks] = useState<Track[]>([]);
   const [trendingLoading, setTrendingLoading] = useState(true);
 
-  // Live YouTube Playlists state
-  const [ytPlaylists, setYtPlaylists] = useState<YouTubePlaylistSummary[]>([]);
+  // Live playlists state
+  const [ytPlaylists, setYtPlaylists] = useState<PlaylistSummary[]>([]);
   const [playlistsLoading, setPlaylistsLoading] = useState(true);
 
   // South Indian song and playlist recommendations
   const [southIndianTracks, setSouthIndianTracks] = useState<Track[]>([]);
-  const [southIndianPlaylists, setSouthIndianPlaylists] = useState<YouTubePlaylistSummary[]>([]);
+  const [southIndianPlaylists, setSouthIndianPlaylists] = useState<PlaylistSummary[]>([]);
   const [southIndianLoading, setSouthIndianLoading] = useState(true);
 
   // Automatic personalized suggestions based on active/recent/liked track
@@ -130,11 +130,11 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
   const [autoSuggestions, setAutoSuggestions] = useState<Track[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
 
-  // Fetch Trending YouTube Music
+  // Fetch trending music
   useEffect(() => {
     const ctrl = new AbortController();
     setTrendingLoading(true);
-    fetch(`/api/youtube/trending?category=${encodeURIComponent(trendingCategory)}&limit=6`, {
+    fetch(`/api/music/trending?category=${encodeURIComponent(trendingCategory)}&limit=6`, {
       signal: ctrl.signal,
     })
       .then((r) => r.json())
@@ -154,13 +154,13 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
     return () => ctrl.abort();
   }, [trendingCategory]);
 
-  // Fetch live public YouTube Music Playlists
+  // Fetch live public playlists
   useEffect(() => {
     const ctrl = new AbortController();
     setPlaylistsLoading(true);
-    fetch('/api/youtube/playlists?q=top+music+playlist+2026&limit=8', { signal: ctrl.signal })
+    fetch('/api/music/playlists?q=top+music+playlist+2026&limit=8', { signal: ctrl.signal })
       .then((r) => r.json())
-      .then((data: { playlists?: YouTubePlaylistSummary[] }) => {
+      .then((data: { playlists?: PlaylistSummary[] }) => {
         setYtPlaylists(data.playlists || []);
       })
       .catch(() => {
@@ -180,10 +180,10 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
     const playlistParams = new URLSearchParams({ q: SOUTH_INDIAN_PLAYLISTS_QUERY, limit: '4' });
 
     Promise.all([
-      fetch(`/api/youtube/search?${trackParams.toString()}`, { signal: ctrl.signal }).then((r) => r.json()),
-      fetch(`/api/youtube/playlists?${playlistParams.toString()}`, { signal: ctrl.signal }).then((r) => r.json()),
+      fetch(`/api/music/search?${trackParams.toString()}`, { signal: ctrl.signal }).then((r) => r.json()),
+      fetch(`/api/music/playlists?${playlistParams.toString()}`, { signal: ctrl.signal }).then((r) => r.json()),
     ])
-      .then(([trackData, playlistData]: [ { tracks?: Track[] }, { playlists?: YouTubePlaylistSummary[] } ]) => {
+      .then(([trackData, playlistData]: [ { tracks?: Track[] }, { playlists?: PlaylistSummary[] } ]) => {
         setSouthIndianTracks(trackData.tracks || []);
         setSouthIndianPlaylists(playlistData.playlists || []);
       })
@@ -198,7 +198,7 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
     return () => ctrl.abort();
   }, []);
 
-  // Fetch automatic personalized recommendations from YouTube
+  // Fetch automatic personalized recommendations
   const fetchSuggestions = useCallback(async (seed: Track | null) => {
     if (!seed) return;
     setSuggestionsLoading(true);
@@ -208,7 +208,7 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
         artist: seed.artist,
         title: seed.title,
       });
-      const resp = await fetch(`/api/youtube/related?${params.toString()}`);
+      const resp = await fetch(`/api/music/related?${params.toString()}`);
       const data = (await resp.json()) as { tracks?: Track[] };
       if (data.tracks && data.tracks.length > 0) {
         setAutoSuggestions(data.tracks.slice(0, 6));
@@ -274,7 +274,7 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
               {greeting}
             </h1>
             <p className="text-xs sm:text-[13px] text-[#8E929B] mt-0.5">
-              Stream live YouTube music, mixes, and synced lyrics seamlessly
+              Stream live music, mixes, and synced lyrics seamlessly
             </p>
           </div>
         </div>
@@ -359,7 +359,7 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
             <div className="relative z-10 max-w-[75%]">
               <p className="text-[10px] font-bold tracking-[0.14em] text-white/85 uppercase">Featured Mix</p>
               <p className="text-xs text-white/95 mt-1.5 line-clamp-2 leading-relaxed">
-                Lofi Girl, Studio Analog, Quiet Room and similar YouTube streams
+                Lofi Girl, Studio Analog, Quiet Room and similar streams
               </p>
             </div>
 
@@ -370,8 +370,8 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
                 </h3>
                 <div className="flex items-center gap-2 text-xs text-white/90 mt-3">
                   <Heart size={13} fill="currentColor" className="text-white" />
-                  <span className="font-mono-num">{dailyMix.tracks.length} YouTube mixes</span>
-                  <span aria-hidden="true" className="text-white/50">·</span>
+                  <span className="font-mono-num">{dailyMix.tracks.length} mixes</span>
+                  <span aria-hidden="true" className="text-white/50">Â·</span>
                   <span>Auto-play ready</span>
                 </div>
               </div>
@@ -469,16 +469,16 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
               {selectedAlbum.name}
             </h3>
             <p className="text-xs text-[#9CA3AF] mt-2 leading-relaxed">
-              {selectedAlbum.description} Streams seamlessly from YouTube with continuous auto-play.
+              {selectedAlbum.description} Streams seamlessly with continuous auto-play.
             </p>
             <div className="mt-auto pt-4 flex items-center justify-between text-[11px] text-[#A0A4AD] font-mono-num border-t border-white/[0.06]">
               <span>{selectedAlbum.tracks.length} tracks</span>
-              <span className="text-[#1ED760] font-medium">Play session →</span>
+              <span className="text-[#1ED760] font-medium">Play session â†’</span>
             </div>
           </div>
         </div>
 
-        {/* Column 2: LIVE Trending Music on YouTube */}
+        {/* Column 2: LIVE Trending Music */}
         <div className="lg:col-span-4 flex flex-col">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="font-display text-lg font-semibold text-white">Trending Music</h2>
@@ -587,7 +587,7 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
                             >
                               {track.artist}
                             </span>
-                            <span aria-hidden="true" className="text-white/25">·</span>
+                            <span aria-hidden="true" className="text-white/25">Â·</span>
                             <span className="font-mono-num shrink-0">{track.duration}</span>
                           </p>
                         </div>
@@ -611,7 +611,7 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
           </div>
         </div>
 
-        {/* Column 3: Suggested album for you (3×2 grid) */}
+        {/* Column 3: Suggested album for you (3Ã—2 grid) */}
         <div className="lg:col-span-5 flex flex-col">
           <h2 className="font-display text-lg font-semibold text-white mb-4">Suggested album for you</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 flex-1">
@@ -685,7 +685,7 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
               onClick={() => onQuickSearch('South Indian Playlists', SOUTH_INDIAN_PLAYLISTS_QUERY, 'playlists')}
               className="text-xs font-medium text-[#1ED760] hover:text-[#3BE477] transition-colors cursor-pointer"
             >
-              Browse playlists →
+              Browse playlists â†’
             </button>
           </div>
         </div>
@@ -763,26 +763,26 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
               ))
             ) : (
               <div className="surface-card rounded-2xl px-4 py-5 text-sm text-[#9CA3AF] sm:col-span-2">
-                No playlists right now. Use “Browse playlists” to find more.
+                No playlists right now. Use â€œBrowse playlistsâ€ to find more.
               </div>
             )}
           </div>
         </div>
       </section>
 
-      {/* ROW 3: Live YouTube Playlists */}
+      {/* ROW 3: Live Playlists */}
       <section className="cv-auto">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-semibold text-white">YouTube Playlists</h2>
+            <h2 className="font-display text-lg sm:text-xl font-semibold text-white">Playlists</h2>
             <p className="text-xs text-[#8E929B] mt-0.5">Live public music collections ready to stream</p>
           </div>
           <button
             type="button"
-            onClick={() => onQuickSearch('YouTube Playlists', 'top music playlist 2026', 'playlists')}
+            onClick={() => onQuickSearch('Playlists', 'top music playlist 2026', 'playlists')}
             className="text-xs font-medium text-[#1ED760] hover:text-[#3BE477] transition-colors whitespace-nowrap cursor-pointer"
           >
-            Browse more →
+            Browse more â†’
           </button>
         </div>
 
@@ -829,7 +829,7 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
           </div>
         ) : (
           <div className="surface-card rounded-2xl px-5 py-6 text-sm text-[#9CA3AF]">
-            Live YouTube playlists are temporarily unavailable. Paste any public playlist URL using the link icon in the top bar.
+            Playlists are temporarily unavailable. Use search to find more.
           </div>
         )}
       </section>
@@ -843,7 +843,7 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
           <div>
             <h2 className="font-display text-lg sm:text-xl font-semibold text-white">Picked For You</h2>
             <p className="text-xs text-[#8E929B] mt-0.5">
-              Automatic YouTube recommendations inspired by{' '}
+              Automatic recommendations inspired by{' '}
               <span className="text-white/90 font-medium">{seedTrack.title}</span>
             </p>
           </div>
@@ -889,3 +889,6 @@ export function HomeView({ onOpenPlaylist, onQuickSearch }: HomeViewProps) {
     </div>
   );
 }
+
+
+
